@@ -187,6 +187,8 @@
       align-items: end;
     }
 
+    [hidden] { display: none !important; }
+
     .field {
       display: flex;
       flex-direction: column;
@@ -501,7 +503,6 @@
           <textarea id="mail-body" maxlength="5000" placeholder="请输入正文"></textarea>
         </div>
         <div class="form-actions">
-          <span></span>
           <button class="primary" id="send-btn" type="submit">发送</button>
         </div>
       </form>
