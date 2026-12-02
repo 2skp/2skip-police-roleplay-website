@@ -639,6 +639,10 @@
           <select id="dispatch-unit" required></select>
         </div>
         <div class="field">
+          <label for="dispatch-assign">分局 / 科组</label>
+          <select id="dispatch-assign"></select>
+        </div>
+        <div class="field">
           <label for="dispatch-note">调遣说明</label>
           <input id="dispatch-note" type="text" maxlength="200" placeholder="选填，例如：岗位轮换" autocomplete="off" />
         </div>
@@ -732,6 +736,7 @@
 
   <footer class="page-foot">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
 
+  <script src="/assets/org.js"></script>
   <script>
     (function () {
       var notice = document.getElementById('notice');
@@ -741,6 +746,11 @@
       var dispatchSearch = document.getElementById('dispatch-search');
       var dispatchResults = document.getElementById('dispatch-results');
       var dispatchUnit = document.getElementById('dispatch-unit');
+      var dispatchAssign = document.getElementById('dispatch-assign');
+      var orgTree = {};
+      dispatchUnit.addEventListener('change', function () {
+        OrgPicker.fill(dispatchAssign, orgTree, dispatchUnit.value, '', '');
+      });
       var dispatchNote = document.getElementById('dispatch-note');
       var dispatchPdfOption = document.getElementById('dispatch-pdf');
       var rosterList = document.getElementById('roster-list');
@@ -957,7 +967,7 @@
           row.appendChild(badge);
           row.appendChild(name);
           row.appendChild(makeCell('rank', user.rank));
-          row.appendChild(makeCell('unit', user.unit));
+          row.appendChild(makeCell('unit', [user.unit, OrgPicker.label(user)].filter(Boolean).join(' · ')));
           rosterList.appendChild(row);
         });
       }
@@ -1007,12 +1017,15 @@
         data.units.forEach(function (unit) {
           dispatchUnit.appendChild(makeOption(unit, unit));
         });
+        orgTree = data.org || {};
+        OrgPicker.fill(dispatchAssign, orgTree, '', '', '');
 
         var canDispatch = Boolean(data.actor && data.actor.canDispatch) && candidates.length > 0;
         dispatchSection.hidden = !Boolean(data.actor && data.actor.canDispatch);
         dispatchButton.disabled = !canDispatch;
         dispatchSearch.disabled = !canDispatch;
         dispatchUnit.disabled = !canDispatch;
+        if (!canDispatch) dispatchAssign.disabled = true;
         dispatchNote.disabled = !canDispatch;
         if (dispatchPdfOption) dispatchPdfOption.disabled = !canDispatch;
         dispatchSearch.placeholder = candidates.length
@@ -1070,7 +1083,13 @@
           var response = await fetch('/api/personnel/transfer', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ username: username, unit: unit, note: note }),
+            body: JSON.stringify({
+              username: username,
+              unit: unit,
+              division: OrgPicker.parse(dispatchAssign.value).division,
+              section: OrgPicker.parse(dispatchAssign.value).section,
+              note: note,
+            }),
           });
           if (response.status === 401) return goLogin();
           var data = await response.json().catch(function () { return null; });
@@ -1082,7 +1101,7 @@
           dispatchForm.reset();
           dispatchPicker.reset();
           showNotice(
-            '已将 ' + data.user.username + ' 调遣至 ' + data.user.unit,
+            '已将 ' + data.user.username + ' 调遣至 ' + (data.record ? data.record.to : data.user.unit),
             'success'
           );
           if (wantPdf && data.record) {

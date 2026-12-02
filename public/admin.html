@@ -404,6 +404,10 @@
       min-width: 0;
     }
 
+    .assign-select {
+      margin-top: 6px;
+    }
+
     .unit-static {
       font-size: 12px;
       color: #b4b4bb;
@@ -599,11 +603,13 @@
 
   <footer class="page-foot">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
 
+  <script src="/assets/org.js"></script>
   <script>
     (function () {
       var ranks = [];
       var assignableRanks = [];
       var units = [];
+      var orgTree = {};
       var groupDefs = [];
       var defaultUnit = '待分配';
       var allUsers = [];
@@ -753,6 +759,12 @@
           });
           unitSelect.dataset.current = currentUnit;
 
+          var assignSelect = document.createElement('select');
+          assignSelect.className = 'assign-select';
+          assignSelect.setAttribute('aria-label', user.username + ' 的分局与科组');
+          OrgPicker.fill(assignSelect, orgTree, currentUnit, user.division, user.section);
+          assignSelect.dataset.current = assignSelect.value;
+
           var select = document.createElement('select');
           select.setAttribute('aria-label', user.username + ' 的职级');
           assignableRanks.forEach(function (rank) {
@@ -802,6 +814,7 @@
             saveButton.disabled =
               select.value === select.dataset.current &&
               unitSelect.value === unitSelect.dataset.current &&
+              assignSelect.value === assignSelect.dataset.current &&
               !groupsChanged();
           }
           groupBoxes.forEach(function (box) {
@@ -809,7 +822,11 @@
           });
 
           select.addEventListener('change', refreshSaveState);
-          unitSelect.addEventListener('change', refreshSaveState);
+          unitSelect.addEventListener('change', function () {
+            OrgPicker.fill(assignSelect, orgTree, unitSelect.value, '', '');
+            refreshSaveState();
+          });
+          assignSelect.addEventListener('change', refreshSaveState);
 
           saveButton.addEventListener('click', async function () {
             var nextRank = select.value;
@@ -817,6 +834,7 @@
             if (
               nextRank === select.dataset.current &&
               nextUnit === unitSelect.dataset.current &&
+              assignSelect.value === assignSelect.dataset.current &&
               !groupsChanged()
             ) {
               return;
@@ -834,6 +852,8 @@
                     rank: nextRank,
                     unit: nextUnit,
                     groups: selectedGroups(),
+                    division: OrgPicker.parse(assignSelect.value).division,
+                    section: OrgPicker.parse(assignSelect.value).section,
                   }),
                 }
               );
@@ -844,15 +864,17 @@
                 select.value = select.dataset.current;
                 unitSelect.value = unitSelect.dataset.current;
                 resetGroups();
+                OrgPicker.fill(assignSelect, orgTree, currentUnit, user.division, user.section);
                 showNotice((data && data.error) || '保存失败', 'error');
                 return;
               }
-              showNotice('已更新 ' + user.username + ' 的职级、部门与身份组', 'success');
+              showNotice('已更新 ' + user.username + ' 的职级、部门、分局与身份组', 'success');
               await loadData();
             } catch (error) {
               select.value = select.dataset.current;
               unitSelect.value = unitSelect.dataset.current;
               resetGroups();
+              OrgPicker.fill(assignSelect, orgTree, currentUnit, user.division, user.section);
               showNotice('无法连接服务器，请稍后重试', 'error');
             } finally {
               saveButton.textContent = '保存';
@@ -866,6 +888,7 @@
           actionCell.appendChild(saveButton);
 
           unitCell.appendChild(unitSelect);
+          unitCell.appendChild(assignSelect);
           rankCell.appendChild(select);
           row.appendChild(badge);
           row.appendChild(nameCell);
@@ -878,7 +901,7 @@
 
         var staticUnit = document.createElement('div');
         staticUnit.className = 'unit-static';
-        staticUnit.textContent = user.unit || defaultUnit;
+        staticUnit.textContent = [user.unit || defaultUnit, OrgPicker.label(user)].filter(Boolean).join(' · ');
         unitCell.appendChild(staticUnit);
 
         var staticRank = document.createElement('div');
@@ -954,6 +977,7 @@
           ranks = data.ranks || [];
           assignableRanks = data.assignableRanks || [];
           units = data.units || [];
+          orgTree = data.org || {};
           groupDefs = data.groups || [];
           defaultUnit = data.defaultUnit || defaultUnit;
           document.getElementById('top-name').textContent = actor.username;

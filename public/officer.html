@@ -474,7 +474,8 @@
         document.getElementById('officer-name').textContent = officer.displayName || officer.username;
         document.getElementById('officer-badge').textContent = '警号 ' + officer.username;
         document.getElementById('officer-rank').textContent = officer.rank;
-        document.getElementById('officer-unit').textContent = officer.unit || '待分配';
+        document.getElementById('officer-unit').textContent =
+          [officer.unit || '待分配', officer.division, officer.section].filter(Boolean).join(' · ');
         if (officer.isSystemAdmin) document.getElementById('admin-tag').hidden = false;
         var groupsBox = document.getElementById('officer-groups');
         var groupNames = data.groupNames || {};
