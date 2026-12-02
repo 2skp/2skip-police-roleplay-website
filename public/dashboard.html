@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-brand-page="工作台">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#09090b" />
   <title>LSPD 内部警务系统 · 工作台</title>
-  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" data-brand-favicon />
+  <script src="/assets/branding.js"></script>
   <style>
     :root {
       --bg: #09090b;
@@ -227,8 +228,8 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" />
-      <span>洛圣都警察局</span>
+      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" data-brand-logo />
+      <span data-brand="orgName">洛圣都警察局</span>
     </div>
     <div class="top-right">
       <div class="user">
@@ -242,7 +243,7 @@
 
   <main id="main-content" hidden>
     <h1 id="welcome-title">欢迎回来</h1>
-    <p class="sub">您已通过身份验证，当前登录 LSPD 内部警务系统。</p>
+    <p class="sub">您已通过身份验证，当前登录 <span data-brand="systemName">LSPD 内部警务系统</span>。</p>
 
     <dl class="info">
       <div class="row">
@@ -281,7 +282,7 @@
 
   <div class="loading" id="loading">正在验证身份…</div>
 
-  <footer class="page-foot">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
+  <footer class="page-foot" data-brand="footer">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
 
   <script>
     (function () {
@@ -311,7 +312,11 @@
         .then(function (data) {
           if (!data || !data.user) return;
           var user = data.user;
-          document.title = 'LSPD 内部警务系统 · ' + (user.displayName || user.username);
+          if (window.LSPDBranding) {
+            window.LSPDBranding.setTitle(user.displayName || user.username);
+          } else {
+            document.title = 'LSPD 内部警务系统 · ' + (user.displayName || user.username);
+          }
           document.getElementById('top-name').textContent = user.displayName || user.username;
           document.getElementById('top-meta').textContent = user.rank + ' · ' + user.username;
           document.getElementById('welcome-title').textContent = '欢迎回来，' + (user.displayName || user.username);
