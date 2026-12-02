@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#09090b" />
+  <title>LSPD 内部警务系统 · 内部邮件</title>
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #101013;
+      --line: #1b1b1f;
+      --line-strong: #2a2a2f;
+      --text: #f2f2f3;
+      --muted: #7c7c85;
+      --faint: #4a4a52;
+      --danger: #e06c6c;
+      --success: #6fbf8b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px clamp(16px, 4vw, 32px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      user-select: none;
+      flex: none;
+    }
+
+    .brand .title {
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand .divider {
+      color: var(--faint);
+      font-size: 12px;
+      flex: none;
+    }
+
+    .brand .page {
+      font-size: 11.5px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex: none;
+    }
+
+    .user {
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    .user .name {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .user .meta {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .link-btn:hover { color: var(--text); }
+
+    main {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: clamp(36px, 6vw, 60px) 22px 56px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .sub {
+      margin: 9px 0 0;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .notice {
+      display: none;
+      margin: 22px 0 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .notice.show { display: block; }
+    .notice.error { color: var(--danger); border-color: #3a2527; }
+    .notice.success { color: var(--success); border-color: #22352a; }
+
+    .section {
+      margin-top: 40px;
+      border-top: 1px solid var(--line);
+      padding-top: 20px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      color: #b9b9c0;
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    .record-form {
+      display: grid;
+      grid-template-columns: minmax(150px, 1fr) minmax(170px, 1.4fr) minmax(170px, 1.4fr);
+      gap: 14px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: #8a8a92;
+    }
+
+    input,
+    select {
+      width: 100%;
+      height: 40px;
+      padding: 0 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input::placeholder { color: #4f4f57; }
+
+    input:focus,
+    select:focus { border-color: #55555e; }
+
+    select {
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, #77777f 50%),
+        linear-gradient(135deg, #77777f 50%, transparent 50%);
+      background-position: calc(100% - 16px) 17px, calc(100% - 11px) 17px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      padding-right: 30px;
+      cursor: pointer;
+    }
+
+    option {
+      background: #131316;
+      color: var(--text);
+    }
+
+    .primary {
+      height: 40px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 7px;
+      background: #e8e8ea;
+      color: #0a0a0c;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .primary:hover:not(:disabled) { background: #ffffff; }
+    .primary:disabled { opacity: 0.45; cursor: wait; }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .pdf-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: #b4b4bb;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .pdf-option input {
+      width: 13px;
+      height: 13px;
+      accent-color: #e8e8ec;
+      cursor: pointer;
+    }
+
+    .record-head,
+    .record-row {
+      display: grid;
+      grid-template-columns: 148px minmax(130px, 0.9fr) minmax(140px, 1.2fr) minmax(140px, 1.2fr) 120px 54px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .record-head {
+      padding: 0 0 10px;
+      font-size: 10.5px;
+      letter-spacing: 1.2px;
+      color: var(--faint);
+    }
+
+    .record-row {
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: #b4b4bb;
+    }
+
+    .record-row .time {
+      color: var(--muted);
+      font-size: 11.5px;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .record-row .person {
+      letter-spacing: 0.4px;
+      word-break: break-word;
+    }
+
+    .record-row .person em {
+      display: block;
+      margin-top: 3px;
+      font-style: normal;
+      font-size: 10.5px;
+      color: var(--faint);
+    }
+
+    .record-row .reason {
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .record-row .result {
+      color: #c9a45c;
+      word-break: break-word;
+    }
+
+    .record-row .actor {
+      color: var(--faint);
+      font-size: 11.5px;
+      word-break: break-word;
+    }
+
+    .delete-btn {
+      height: 26px;
+      padding: 0 10px;
+      border: 1px solid #3a2527;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--danger);
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .delete-btn:hover { border-color: #5a3336; color: #f08585; }
+
+    .empty,
+    .loading {
+      padding: 30px 0;
+      text-align: center;
+      font-size: 12px;
+      color: var(--faint);
+    }
+
+    .page-foot {
+      padding: 0 22px 28px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--faint);
+    }
+
+    @media (max-width: 760px) {
+      .user { display: none; }
+      .brand .page,
+      .brand .divider { display: none; }
+      .record-form { grid-template-columns: 1fr; }
+      .primary { width: 100%; }
+      .record-head { display: none; }
+      .record-row {
+        grid-template-columns: 1fr auto;
+        gap: 5px 14px;
+        padding: 15px 0;
+      }
+      .record-row .time { grid-column: 1 / -1; white-space: normal; }
+      .record-row .person { grid-column: 1; }
+      .record-row .action { grid-column: 2; text-align: right; }
+      .record-row .reason,
+      .record-row .result,
+      .record-row .actor { grid-column: 1 / -1; }
+      .record-row .action { grid-column: 2; text-align: right; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    .compose { display: grid; gap: 14px; }
+    .compose .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      padding: 10px 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      line-height: 1.7;
+      resize: vertical;
+      outline: none;
+    }
+    .tabs { display: flex; gap: 18px; }
+    .tabs button {
+      border: 0; background: none; padding: 0; cursor: pointer;
+      font-family: inherit; font-size: 12px; letter-spacing: 1px; color: var(--muted);
+    }
+    .tabs button.active { color: var(--text); }
+    .mail-item { border-bottom: 1px solid var(--line); }
+    .mail-item summary {
+      display: grid;
+      grid-template-columns: 10px minmax(0, 1.2fr) minmax(0, 2fr) auto;
+      gap: 14px;
+      align-items: center;
+      padding: 13px 0;
+      font-size: 12.5px;
+      cursor: pointer;
+      list-style: none;
+    }
+    .mail-item summary::-webkit-details-marker { display: none; }
+    .mail-item .dot { width: 7px; height: 7px; border-radius: 50%; background: transparent; }
+    .mail-item.unread .dot { background: var(--success); }
+    .mail-item.unread .subject { font-weight: 600; }
+    .mail-item .who, .mail-item .subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mail-item .time { font-size: 11px; color: var(--faint); }
+    .mail-body { padding: 0 0 16px 24px; font-size: 12.5px; line-height: 1.8; white-space: pre-wrap; color: #cfcfd4; }
+    .mail-meta { padding: 0 0 8px 24px; font-size: 11px; color: var(--muted); }
+    .mail-actions { padding: 0 0 16px 24px; display: flex; gap: 16px; }
+    .empty { padding: 28px 0; font-size: 12px; color: var(--faint); text-align: center; }
+    @media (max-width: 640px) {
+      .compose .row2 { grid-template-columns: 1fr; }
+      .mail-item summary { grid-template-columns: 10px 1fr auto; }
+      .mail-item .who { grid-column: 2 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" />
+      <span class="title">洛圣都警察局</span>
+      <span class="divider">/</span>
+      <span class="page">内部邮件</span>
+    </div>
+    <div class="top-right">
+      <div class="user">
+        <span class="name" id="top-name">—</span>
+        <span class="meta" id="top-meta">—</span>
+      </div>
+      <a class="link-btn" href="/dashboard">返回工作台</a>
+      <button class="link-btn" id="logout-btn" type="button">退出登录</button>
+    </div>
+  </header>
+
+  <main>
+    <h1>内部邮件</h1>
+    <p class="sub">警员之间的内部通信。警督及以上可按局、分局或科组群发；发送记录写入审计日志（不含正文）。</p>
+
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>写邮件</h2>
+        <p>收件人填警号，多个用逗号分隔</p>
+      </div>
+      <form id="compose-form" class="compose" novalidate>
+        <div class="row2">
+          <div class="field">
+            <label for="mail-to">收件人</label>
+            <input id="mail-to" type="text" list="mail-directory" placeholder="如 30001, 30002" autocomplete="off" />
+            <datalist id="mail-directory"></datalist>
+          </div>
+          <div class="field" id="scope-field" hidden>
+            <label for="scope-unit">按单位群发（可选）</label>
+            <select id="scope-unit"></select>
+          </div>
+        </div>
+        <div class="field" id="scope-assign-field" hidden>
+          <label for="scope-assign">群发范围：分局 / 科组</label>
+          <select id="scope-assign"></select>
+        </div>
+        <div class="field">
+          <label for="mail-subject">主题</label>
+          <input id="mail-subject" type="text" maxlength="100" placeholder="请输入主题" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="mail-body">正文</label>
+          <textarea id="mail-body" maxlength="5000" placeholder="请输入正文"></textarea>
+        </div>
+        <div class="form-actions">
+          <span></span>
+          <button class="primary" id="send-btn" type="submit">发送</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div class="tabs">
+          <button type="button" id="tab-inbox" class="active">收件箱</button>
+          <button type="button" id="tab-sent">已发送</button>
+        </div>
+        <p id="mail-summary">—</p>
+      </div>
+      <div id="mail-list"></div>
+    </section>
+  </main>
+
+  <script src="/assets/org.js"></script>
+  <script>
+    (function () {
+      var box = 'inbox';
+      var orgTree = {};
+      var directory = [];
+      var notice = document.getElementById('notice');
+      var list = document.getElementById('mail-list');
+      var summary = document.getElementById('mail-summary');
+      var form = document.getElementById('compose-form');
+      var toInput = document.getElementById('mail-to');
+      var subjectInput = document.getElementById('mail-subject');
+      var bodyInput = document.getElementById('mail-body');
+      var sendBtn = document.getElementById('send-btn');
+      var scopeField = document.getElementById('scope-field');
+      var scopeUnit = document.getElementById('scope-unit');
+      var scopeAssignField = document.getElementById('scope-assign-field');
+      var scopeAssign = document.getElementById('scope-assign');
+      var tabInbox = document.getElementById('tab-inbox');
+      var tabSent = document.getElementById('tab-sent');
+
+      function goLogin() { window.location.replace('/'); }
+      function showNotice(text, type) {
+        notice.textContent = text;
+        notice.className = 'notice show ' + (type || '');
+      }
+      function clearNotice() { notice.className = 'notice'; notice.textContent = ''; }
+      function opt(value, text) {
+        var o = document.createElement('option');
+        o.value = value;
+        o.textContent = text;
+        return o;
+      }
+      function formatTime(iso) {
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        function p(n) { return n < 10 ? '0' + n : String(n); }
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+      }
+      function nameOf(username) {
+        for (var i = 0; i < directory.length; i++) {
+          if (directory[i].username === username) return directory[i].displayName;
+        }
+        return username;
+      }
+
+      function renderList(messages) {
+        list.textContent = '';
+        summary.textContent = '共 ' + messages.length + ' 封';
+        if (!messages.length) {
+          var empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = box === 'sent' ? '暂无已发送邮件' : '收件箱为空';
+          list.appendChild(empty);
+          return;
+        }
+        messages.forEach(function (m) {
+          var item = document.createElement('details');
+          item.className = 'mail-item' + (m.unread ? ' unread' : '');
+          var head = document.createElement('summary');
+          var dot = document.createElement('span');
+          dot.className = 'dot';
+          var who = document.createElement('span');
+          who.className = 'who';
+          who.textContent = box === 'sent' ? '致 ' + m.toLabel : m.fromName + '（' + m.from + '）';
+          var subject = document.createElement('span');
+          subject.className = 'subject';
+          subject.textContent = m.subject;
+          var time = document.createElement('span');
+          time.className = 'time';
+          time.textContent = formatTime(m.createdAt);
+          head.appendChild(dot);
+          head.appendChild(who);
+          head.appendChild(subject);
+          head.appendChild(time);
+          item.appendChild(head);
+
+          var meta = document.createElement('div');
+          meta.className = 'mail-meta';
+          meta.textContent = box === 'sent'
+            ? '收件 ' + m.toCount + ' 人 · 已读 ' + m.readCount + ' 人'
+            : '收件人：' + m.toLabel;
+          item.appendChild(meta);
+          var body = document.createElement('div');
+          body.className = 'mail-body';
+          body.textContent = m.body;
+          item.appendChild(body);
+
+          var actions = document.createElement('div');
+          actions.className = 'mail-actions';
+          if (box === 'inbox') {
+            var reply = document.createElement('button');
+            reply.type = 'button';
+            reply.className = 'link-btn';
+            reply.textContent = '回复';
+            reply.addEventListener('click', function () {
+              toInput.value = m.from;
+              subjectInput.value = /^回复：/.test(m.subject) ? m.subject : ('回复：' + m.subject).slice(0, 100);
+              bodyInput.focus();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            actions.appendChild(reply);
+          }
+          var del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'link-btn';
+          del.textContent = '删除';
+          del.addEventListener('click', async function () {
+            if (!window.confirm('确定删除这封邮件？仅对你自己生效。')) return;
+            var r = await fetch('/api/mail/' + encodeURIComponent(m.id), { method: 'DELETE' });
+            if (r.status === 401) return goLogin();
+            if (!r.ok) return showNotice('删除失败', 'error');
+            loadData();
+          });
+          actions.appendChild(del);
+          item.appendChild(actions);
+
+          item.addEventListener('toggle', function () {
+            if (!item.open || !m.unread) return;
+            m.unread = false;
+            item.classList.remove('unread');
+            fetch('/api/mail/' + encodeURIComponent(m.id) + '/read', { method: 'POST' });
+          });
+          list.appendChild(item);
+        });
+      }
+
+      async function loadData() {
+        try {
+          var r = await fetch('/api/mail?box=' + box, { headers: { Accept: 'application/json' } });
+          if (r.status === 401) return goLogin();
+          var data = await r.json().catch(function () { return null; });
+          if (!r.ok || !data) return showNotice((data && data.error) || '加载邮件失败', 'error');
+          document.getElementById('top-name').textContent = data.actor.displayName || data.actor.username;
+          document.getElementById('top-meta').textContent = data.actor.rank + ' · ' + data.actor.username;
+          tabInbox.textContent = data.unread ? '收件箱（' + data.unread + '）' : '收件箱';
+          directory = data.directory || [];
+          orgTree = data.org || {};
+          var dl = document.getElementById('mail-directory');
+          dl.textContent = '';
+          directory.forEach(function (u) {
+            if (u.username === data.actor.username) return;
+            dl.appendChild(opt(u.username, u.displayName + ' · ' + u.rank + ' · ' + u.unit));
+          });
+          scopeField.hidden = !data.actor.canBroadcast;
+          if (data.actor.canBroadcast && !scopeUnit.options.length) {
+            scopeUnit.appendChild(opt('', '不群发'));
+            (data.units || []).forEach(function (u) { scopeUnit.appendChild(opt(u, u)); });
+          }
+          renderList(data.messages || []);
+        } catch (e) {
+          showNotice('无法连接服务器，请刷新页面重试', 'error');
+        }
+      }
+
+      scopeUnit.addEventListener('change', function () {
+        scopeAssignField.hidden = !scopeUnit.value;
+        OrgPicker.fill(scopeAssign, orgTree, scopeUnit.value, '', '');
+      });
+
+      function switchBox(next) {
+        box = next;
+        tabInbox.classList.toggle('active', box === 'inbox');
+        tabSent.classList.toggle('active', box === 'sent');
+        loadData();
+      }
+      tabInbox.addEventListener('click', function () { switchBox('inbox'); });
+      tabSent.addEventListener('click', function () { switchBox('sent'); });
+
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        clearNotice();
+        var to = toInput.value.split(/[\s,，、]+/).filter(Boolean);
+        var payload = { to: to, subject: subjectInput.value.trim(), body: bodyInput.value.trim() };
+        if (scopeUnit.value) {
+          var a = OrgPicker.parse(scopeAssign.value);
+          payload.scope = { unit: scopeUnit.value, division: a.division, section: a.section };
+        }
+        if (!to.length && !payload.scope) return showNotice('请填写收件人', 'error');
+        if (!payload.subject) return showNotice('请输入主题', 'error');
+        if (!payload.body) return showNotice('请输入正文', 'error');
+        sendBtn.disabled = true;
+        sendBtn.textContent = '发送中…';
+        try {
+          var r = await fetch('/api/mail', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (r.status === 401) return goLogin();
+          var data = await r.json().catch(function () { return null; });
+          if (!r.ok) return showNotice((data && data.error) || '发送失败', 'error');
+          showNotice('已发送给 ' + data.toCount + ' 人', 'success');
+          form.reset();
+          scopeAssignField.hidden = true;
+          if (box === 'sent') loadData();
+        } catch (e) {
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        } finally {
+          sendBtn.disabled = false;
+          sendBtn.textContent = '发送';
+        }
+      });
+
+      document.getElementById('logout-btn').addEventListener('click', async function () {
+        try { await fetch('/api/logout', { method: 'POST' }); } catch (e) {}
+        goLogin();
+      });
+
+      loadData();
+    })();
+  </script>
+</body>
+</html>
