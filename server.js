@@ -112,6 +112,8 @@ const {
 
 const { createCaseXlsx } = require('./lib/case-xlsx');
 
+const { brandingForClient, readBadge, saveBranding } = require('./lib/branding');
+
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -285,13 +287,13 @@ function dummyVerify(password) {
   return false;
 }
 
-function readJsonBody(req) {
+function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBytes) {
         reject(Object.assign(new Error('请求内容过大'), { status: 413 }));
         req.destroy();
         return;
@@ -582,6 +584,49 @@ async function handleAdminUpdateProfile(req, res, badge) {
     `调整账号信息 actor=${actor.username}/${actor.rank} target=${updated.username} rank=${rank} unit=${formatAssignment(updated)} groups=${updated.groups.join('|') || '-'} ip=${getClientIp(req)}`
   );
   return sendJson(res, 200, { user: publicUser(updated) });
+}
+
+// ---- Branding (read for everyone, write for admin only) ----
+function handleBrandingGet(req, res) {
+  return sendJson(res, 200, brandingForClient());
+}
+
+async function handleBrandingSave(req, res) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  if (!isSystemAdmin(actor)) return sendJson(res, 403, { error: '仅 Admin 可修改品牌设置' });
+
+  let body;
+  try {
+    body = await readJsonBody(req, 4 * 1024 * 1024);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '请求无效' });
+  }
+
+  let branding;
+  try {
+    branding = saveBranding(body, actor);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '保存失败' });
+  }
+
+  logEvent(`更新品牌设置 actor=${actor.username} org=${branding.orgName} ip=${getClientIp(req)}`);
+  return sendJson(res, 200, { ok: true, branding });
+}
+
+function handleBrandingAsset(req, res, kind) {
+  const badge = readBadge(kind);
+  if (!badge) {
+    return send(res, 404, '404 Not Found', { 'Content-Type': 'text/plain; charset=utf-8' });
+  }
+  res.writeHead(200, {
+    ...SECURITY_HEADERS,
+    'Content-Type': badge.mime,
+    'Content-Length': badge.buffer.length,
+    'Cache-Control': 'no-cache',
+  });
+  if (req.method === 'HEAD') return res.end();
+  return res.end(badge.buffer);
 }
 
 async function handleSelfPassword(req, res) {
@@ -1672,6 +1717,15 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/me' && req.method === 'GET') {
       return handleMe(req, res);
     }
+    if (url.pathname === '/api/branding' && req.method === 'GET') {
+      return handleBrandingGet(req, res);
+    }
+    if (url.pathname === '/api/branding' && req.method === 'POST') {
+      return handleBrandingSave(req, res).catch((err) => {
+        console.error(err);
+        if (!res.headersSent) sendJson(res, 500, { error: '服务器内部错误' });
+      });
+    }
     if (url.pathname === '/api/admin/users' && req.method === 'GET') {
       return handleAdminUsers(req, res);
     }
@@ -1900,6 +1954,13 @@ const server = http.createServer(async (req, res) => {
       return handleCaseDelete(req, res, id);
     }
     return sendJson(res, 404, { error: '接口不存在' });
+  }
+
+  if (
+    (req.method === 'GET' || req.method === 'HEAD') &&
+    (url.pathname === '/branding/logo' || url.pathname === '/branding/seal')
+  ) {
+    return handleBrandingAsset(req, res, url.pathname === '/branding/logo' ? 'logo' : 'seal');
   }
 
   if (req.method === 'GET' || req.method === 'HEAD') {

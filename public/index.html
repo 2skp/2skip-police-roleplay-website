@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-brand-page="登录">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#09090b" />
   <title>LSPD 内部警务系统 · 登录</title>
-  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" data-brand-favicon />
+  <script src="/assets/branding.js"></script>
   <style>
     :root {
       --bg: #09090b;
@@ -214,9 +215,9 @@
 <body>
   <main class="wrap">
     <header class="brand">
-      <img class="logo" src="/assets/lspd-logo.png" alt="LSPD 警徽" />
-      <h1>洛圣都警察局</h1>
-      <p>内部警务系统</p>
+      <img class="logo" src="/assets/lspd-logo.png" alt="LSPD 警徽" data-brand-logo />
+      <h1 data-brand="orgName">洛圣都警察局</h1>
+      <p data-brand="systemName">内部警务系统</p>
     </header>
 
     <form id="login-form" novalidate>
@@ -259,7 +260,7 @@
       <button class="submit" id="submit-btn" type="submit">登录</button>
     </form>
 
-    <footer class="foot">仅限授权人员使用</footer>
+    <footer class="foot" data-brand="footer">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
   </main>
 
   <script>

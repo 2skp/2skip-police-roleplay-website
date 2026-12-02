@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-brand-page="警员主页">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#09090b" />
   <title>LSPD 内部警务系统 · 警员主页</title>
-  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" data-brand-favicon />
+  <script src="/assets/branding.js"></script>
   <style>
     :root {
       --bg: #09090b;
@@ -332,8 +333,8 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" />
-      <span class="title">洛圣都警察局</span>
+      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" data-brand-logo />
+      <span class="title" data-brand="orgName">洛圣都警察局</span>
       <span class="divider">/</span>
       <span class="page">警员主页</span>
     </div>
@@ -375,7 +376,7 @@
     </div>
   </main>
 
-  <footer class="page-foot">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
+  <footer class="page-foot" data-brand="footer">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
 
   <script>
     (function () {
@@ -470,7 +471,11 @@
         var discipline = docs.discipline || [];
         var transfers = docs.transfers || [];
 
-        document.title = 'LSPD 内部警务系统 · ' + (officer.displayName || officer.username);
+        if (window.LSPDBranding) {
+          window.LSPDBranding.setTitle(officer.displayName || officer.username);
+        } else {
+          document.title = 'LSPD 内部警务系统 · ' + (officer.displayName || officer.username);
+        }
         document.getElementById('officer-name').textContent = officer.displayName || officer.username;
         document.getElementById('officer-badge').textContent = '警号 ' + officer.username;
         document.getElementById('officer-rank').textContent = officer.rank;

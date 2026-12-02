@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-brand-page="账号管理">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#09090b" />
   <title>LSPD 内部警务系统 · 账号管理</title>
-  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" data-brand-favicon />
+  <script src="/assets/branding.js"></script>
   <style>
     :root {
       --bg: #09090b;
@@ -462,6 +463,48 @@
       color: var(--faint);
     }
 
+    .brand-preview {
+      display: grid;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .brand-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-preview-row label {
+      min-width: 110px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .brand-preview-row input[type="file"] {
+      color: var(--muted);
+      font-size: 13px;
+      max-width: 100%;
+    }
+
+    .brand-preview-row img {
+      width: 72px;
+      height: 72px;
+      padding: 6px;
+      object-fit: contain;
+      background: #fff;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+    }
+
+    .brand-text-preview {
+      margin: 14px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
     @media (max-width: 760px) {
       .user { display: none; }
       .brand .page,
@@ -493,8 +536,8 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" />
-      <span class="title">洛圣都警察局</span>
+      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" data-brand-logo />
+      <span class="title" data-brand="orgName">洛圣都警察局</span>
       <span class="divider">/</span>
       <span class="page">账号管理</span>
     </div>
@@ -575,6 +618,47 @@
       <p class="form-hint" id="self-password-hint">修改成功后本次机会即用尽，无法再次修改。</p>
     </section>
 
+    <section class="section" id="branding-section" hidden>
+      <div class="section-head">
+        <h2>品牌设置</h2>
+        <p>仅管理员可修改机构名称与警徽，保存后写入审计日志</p>
+      </div>
+
+      <form class="create-grid" id="branding-form" novalidate>
+        <div class="field">
+          <label for="brand-org-name">机构中文名</label>
+          <input id="brand-org-name" type="text" maxlength="40" required />
+        </div>
+        <div class="field">
+          <label for="brand-org-name-en">机构英文名</label>
+          <input id="brand-org-name-en" type="text" maxlength="80" required />
+        </div>
+        <div class="field">
+          <label for="brand-system-name">系统名</label>
+          <input id="brand-system-name" type="text" maxlength="60" required />
+        </div>
+        <div class="create-actions">
+          <button class="primary" id="branding-save-btn" type="submit">保存品牌设置</button>
+        </div>
+      </form>
+
+      <div class="brand-preview">
+        <div class="brand-preview-row">
+          <label for="brand-logo-input">警徽（Logo）</label>
+          <input id="brand-logo-input" type="file" accept="image/png,image/jpeg,image/webp" />
+          <img id="brand-logo-preview" src="/assets/lspd-logo.png" alt="Logo 预览" />
+        </div>
+        <div class="brand-preview-row">
+          <label for="brand-seal-input">机构印章（Seal）</label>
+          <input id="brand-seal-input" type="file" accept="image/png,image/jpeg,image/webp" />
+          <img id="brand-seal-preview" src="/branding/seal" alt="Seal 预览" />
+        </div>
+      </div>
+
+      <p class="brand-text-preview" id="brand-text-preview">—</p>
+      <p class="form-hint">支持 PNG / JPEG / WEBP，单张不超过 2MB；不选择文件表示保留现有警徽。</p>
+    </section>
+
     <section class="section" id="list-section">
       <div class="section-head">
         <h2>账号列表</h2>
@@ -601,7 +685,7 @@
     </section>
   </main>
 
-  <footer class="page-foot">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
+  <footer class="page-foot" data-brand="footer">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
 
   <script src="/assets/org.js"></script>
   <script>
@@ -634,6 +718,17 @@
       var userList = document.getElementById('user-list');
       var listSummary = document.getElementById('list-summary');
       var logoutButton = document.getElementById('logout-btn');
+      var brandingSection = document.getElementById('branding-section');
+      var brandingForm = document.getElementById('branding-form');
+      var brandOrgName = document.getElementById('brand-org-name');
+      var brandOrgNameEn = document.getElementById('brand-org-name-en');
+      var brandSystemName = document.getElementById('brand-system-name');
+      var brandingSaveButton = document.getElementById('branding-save-btn');
+      var brandLogoInput = document.getElementById('brand-logo-input');
+      var brandSealInput = document.getElementById('brand-seal-input');
+      var brandLogoPreview = document.getElementById('brand-logo-preview');
+      var brandSealPreview = document.getElementById('brand-seal-preview');
+      var brandTextPreview = document.getElementById('brand-text-preview');
 
       function showNotice(message, type) {
         notice.textContent = message;
@@ -994,7 +1089,9 @@
           document.getElementById('list-section').classList.toggle('has-passwords', adminView);
           document.querySelector('.pwd-head').hidden = !adminView;
           selfPasswordSection.hidden = !adminView;
+          brandingSection.hidden = !adminView;
           if (adminView) {
+            loadBranding();
             if (actor.passwordChangeUsed) {
               selfPasswordForm.hidden = true;
               selfPasswordHint.textContent = '本账号已使用唯一一次修改密码的机会，无法再次修改。';
@@ -1121,6 +1218,130 @@
         } finally {
           selfPasswordButton.disabled = false;
           selfPasswordButton.textContent = '修改密码';
+        }
+      });
+
+      function updateBrandTextPreview() {
+        var parts = [brandOrgName.value.trim(), brandOrgNameEn.value.trim(), brandSystemName.value.trim()];
+        brandTextPreview.textContent = parts.filter(Boolean).join(' · ') || '—';
+      }
+
+      function readBrandImage(file) {
+        return new Promise(function (resolve, reject) {
+          if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+            reject(new Error('仅支持 PNG、JPEG 或 WEBP 图片'));
+            return;
+          }
+          if (file.size > 2 * 1024 * 1024) {
+            reject(new Error('图片不能超过 2MB'));
+            return;
+          }
+          var reader = new FileReader();
+          reader.onload = function () {
+            resolve({
+              mime: file.type,
+              data: String(reader.result || '').replace(/^data:[^;]+;base64,/, ''),
+            });
+          };
+          reader.onerror = function () {
+            reject(new Error('图片读取失败'));
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function loadBranding() {
+        try {
+          var response = await fetch('/api/branding', { headers: { Accept: 'application/json' } });
+          if (!response.ok) return;
+          var data = await response.json();
+          brandOrgName.value = data.orgName || '';
+          brandOrgNameEn.value = data.orgNameEn || '';
+          brandSystemName.value = data.systemName || '';
+          if (data.logoUrl) brandLogoPreview.src = data.logoUrl;
+          if (data.sealUrl) brandSealPreview.src = data.sealUrl;
+          updateBrandTextPreview();
+        } catch (error) {
+          // Keep the form empty when branding cannot be loaded
+        }
+      }
+
+      [brandOrgName, brandOrgNameEn, brandSystemName].forEach(function (input) {
+        input.addEventListener('input', updateBrandTextPreview);
+      });
+
+      function previewBrandImage(input, image) {
+        var file = input.files[0];
+        if (!file) return;
+        if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+          showNotice('仅支持 PNG、JPEG 或 WEBP 图片', 'error');
+          input.value = '';
+          return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          showNotice('图片不能超过 2MB', 'error');
+          input.value = '';
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+          image.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      }
+
+      brandLogoInput.addEventListener('change', function () {
+        previewBrandImage(brandLogoInput, brandLogoPreview);
+      });
+
+      brandSealInput.addEventListener('change', function () {
+        previewBrandImage(brandSealInput, brandSealPreview);
+      });
+
+      brandingForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        clearNotice();
+
+        var orgName = brandOrgName.value.trim();
+        var orgNameEn = brandOrgNameEn.value.trim();
+        var systemName = brandSystemName.value.trim();
+        if (!orgName) return showNotice('请输入机构中文名', 'error');
+        if (!orgNameEn) return showNotice('请输入机构英文名', 'error');
+        if (!systemName) return showNotice('请输入系统名', 'error');
+
+        brandingSaveButton.disabled = true;
+        brandingSaveButton.textContent = '保存中…';
+        try {
+          var payload = { orgName: orgName, orgNameEn: orgNameEn, systemName: systemName };
+          var logoFile = brandLogoInput.files[0];
+          var sealFile = brandSealInput.files[0];
+          if (logoFile) payload.logo = await readBrandImage(logoFile);
+          if (sealFile) payload.seal = await readBrandImage(sealFile);
+
+          var response = await fetch('/api/branding', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          var data = await response.json().catch(function () { return null; });
+          if (response.status === 401) return goLogin();
+          if (!response.ok) {
+            showNotice((data && data.error) || '保存失败', 'error');
+            return;
+          }
+
+          var branding = data.branding || {};
+          if (window.LSPDBranding && window.LSPDBranding.apply) window.LSPDBranding.apply(branding);
+          if (branding.logoUrl) brandLogoPreview.src = branding.logoUrl;
+          if (branding.sealUrl) brandSealPreview.src = branding.sealUrl;
+          brandLogoInput.value = '';
+          brandSealInput.value = '';
+          showNotice('品牌设置已保存，所有页面刷新后使用新品牌。', 'success');
+        } catch (error) {
+          showNotice(error.message || '保存失败', 'error');
+        } finally {
+          brandingSaveButton.disabled = false;
+          brandingSaveButton.textContent = '保存品牌设置';
         }
       });
 

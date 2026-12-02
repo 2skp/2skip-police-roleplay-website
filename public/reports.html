@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-brand-page="文书">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#09090b" />
   <title>LSPD 内部警务系统 · 文书</title>
-  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" data-brand-favicon />
+  <script src="/assets/branding.js"></script>
   <style>
     :root {
       --bg: #09090b;
@@ -422,7 +423,7 @@
     .mail-item { border-bottom: 1px solid var(--line); }
     .mail-item summary {
       display: grid;
-      grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) auto;
+      grid-template-columns: 10px minmax(0, 1.2fr) minmax(0, 2fr) auto;
       gap: 14px;
       align-items: center;
       padding: 13px 0;
@@ -438,11 +439,11 @@
     .mail-item .time { font-size: 11px; color: var(--faint); }
     .mail-body { padding: 0 0 16px 24px; font-size: 12.5px; line-height: 1.8; white-space: pre-wrap; color: #cfcfd4; }
     .mail-meta { padding: 0 0 8px 24px; font-size: 11px; color: var(--muted); }
-    .mail-actions { padding: 0 0 16px; display: flex; gap: 16px; }
+    .mail-actions { padding: 0 0 16px 24px; display: flex; gap: 16px; }
     .empty { padding: 28px 0; font-size: 12px; color: var(--faint); text-align: center; }
     @media (max-width: 640px) {
       .compose .row2 { grid-template-columns: 1fr; }
-      .mail-item summary { grid-template-columns: 1fr auto; }
+      .mail-item summary { grid-template-columns: 10px 1fr auto; }
       .mail-item .who { grid-column: 2 / -1; }
     }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -450,9 +451,9 @@
     .badge { font-size: 11px; padding: 2px 7px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--muted); }
     .badge.ok { color: var(--success); border-color: #22352a; }
     .badge.back { color: var(--danger); border-color: #3a2527; }
-    .detail-row { padding: 0 0 6px; font-size: 12px; line-height: 1.7; color: #cfcfd4; white-space: pre-wrap; }
+    .detail-row { padding: 0 0 6px 24px; font-size: 12px; line-height: 1.7; color: #cfcfd4; white-space: pre-wrap; }
     .detail-row b { font-weight: 500; color: var(--muted); margin-right: 8px; }
-    .review-box { padding: 6px 0 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .review-box { padding: 6px 0 16px 24px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .review-box input { flex: 1; min-width: 160px; }
     .filter-row { display: grid; grid-template-columns: 1fr 160px 160px; gap: 12px; margin-bottom: 8px; }
     @media (max-width: 640px) {
@@ -463,8 +464,8 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" />
-      <span class="title">洛圣都警察局</span>
+      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" data-brand-logo />
+      <span class="title" data-brand="orgName">洛圣都警察局</span>
       <span class="divider">/</span>
       <span class="page">文书</span>
     </div>
@@ -511,6 +512,8 @@
       <div id="report-list"></div>
     </section>
   </main>
+
+  <footer class="page-foot" data-brand="footer">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
 
   <script>
     (function () {
@@ -635,6 +638,7 @@
           var t = typeOf(r.type) || { name: r.type, fields: [] };
           var item = el('details', 'mail-item');
           var head = el('summary');
+          head.appendChild(el('span', 'dot'));
           head.appendChild(el('span', 'who', r.reportNo + ' · ' + t.name));
           var subj = el('span', 'subject');
           subj.appendChild(el('span', badgeClass(r.status), r.status));
