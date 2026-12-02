@@ -309,7 +309,8 @@
           document.getElementById('info-username').textContent = user.username;
           document.getElementById('info-name').textContent = user.displayName || user.username;
           document.getElementById('info-role').textContent = user.rank;
-          document.getElementById('info-unit').textContent = user.unit || '待分配';
+          document.getElementById('info-unit').textContent =
+            [user.unit || '待分配', user.division, user.section].filter(Boolean).join(' · ');
           loading.hidden = true;
           mainContent.hidden = false;
         })

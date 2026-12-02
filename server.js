@@ -19,6 +19,7 @@ const {
   updateRank,
   updateUnit,
   updateGroups,
+  updateAssignment,
   isValidPassword,
   decryptPassword,
   syncPasswordVault,
@@ -46,6 +47,7 @@ const {
   appendTransfer,
 } = require('./lib/personnel');
 const { GROUPS, normalizeGroups } = require('./lib/groups');
+const { ORG, isValidAssignment, formatAssignment } = require('./lib/org');
 
 const { buildOfficerDocuments } = require('./lib/officer-docs');
 
@@ -430,6 +432,7 @@ function handleAdminUsers(req, res) {
     units: UNITS,
     defaultUnit: DEFAULT_UNIT,
     groups: GROUPS,
+    org: ORG,
     users,
   });
 }
@@ -509,6 +512,10 @@ async function handleAdminUpdateProfile(req, res, badge) {
     return sendJson(res, 400, { error: '身份组格式不正确' });
   }
   const groups = hasGroupsField ? normalizeGroups(body.groups) : null;
+  const hasDivisionField = Object.prototype.hasOwnProperty.call(body, 'division');
+  if (hasDivisionField && !isValidAssignment(unit, body.division, body.section)) {
+    return sendJson(res, 400, { error: '分局或科组不属于所选部门' });
+  }
 
   const data = loadUsers();
   const target = findUser(data, badge);
@@ -530,9 +537,13 @@ async function handleAdminUpdateProfile(req, res, badge) {
   updateRank(data, target.username, rank);
   let updated = updateUnit(data, target.username, unit);
   if (groups) updated = updateGroups(data, target.username, groups);
+  // division/section are optional; when omitted they stay unchanged (reset automatically if the unit changed)
+  if (hasDivisionField) {
+    updated = updateAssignment(data, target.username, body.division, body.section);
+  }
   saveUsers(data);
   logEvent(
-    `调整账号信息 actor=${actor.username}/${actor.rank} target=${updated.username} rank=${rank} unit=${unit} groups=${updated.groups.join('|') || '-'} ip=${getClientIp(req)}`
+    `调整账号信息 actor=${actor.username}/${actor.rank} target=${updated.username} rank=${rank} unit=${formatAssignment(updated)} groups=${updated.groups.join('|') || '-'} ip=${getClientIp(req)}`
   );
   return sendJson(res, 200, { user: publicUser(updated) });
 }
@@ -638,6 +649,7 @@ function handlePersonnel(req, res) {
     },
     units: UNITS,
     defaultUnit: DEFAULT_UNIT,
+    org: ORG,
     users,
     records: loadTransfers(),
   });
@@ -671,10 +683,15 @@ async function handlePersonnelTransfer(req, res) {
   const username = normalizeUsername(body.username);
   const unit = typeof body.unit === 'string' ? body.unit : '';
   const note = typeof body.note === 'string' ? body.note.trim().slice(0, 200) : '';
+  const division = typeof body.division === 'string' ? body.division : '';
+  const section = typeof body.section === 'string' ? body.section : '';
 
   if (!username) return sendJson(res, 400, { error: '请选择调遣对象' });
   if (!isValidUnit(unit) || unit === DEFAULT_UNIT) {
     return sendJson(res, 400, { error: '请选择目标部门' });
+  }
+  if (!isValidAssignment(unit, division, section)) {
+    return sendJson(res, 400, { error: '分局或科组不属于所选部门' });
   }
 
   const data = loadUsers();
@@ -687,10 +704,12 @@ async function handlePersonnelTransfer(req, res) {
     return sendJson(res, 403, { error: '无权调遣与自己同级或更高级别的账号' });
   }
 
-  const from = isValidUnit(target.unit) ? target.unit : DEFAULT_UNIT;
-  if (from === unit) return sendJson(res, 400, { error: '目标部门与当前部门相同' });
+  const from = formatAssignment({ ...target, unit: isValidUnit(target.unit) ? target.unit : DEFAULT_UNIT });
+  const to = formatAssignment({ unit, division, section });
+  if (from === to) return sendJson(res, 400, { error: '目标单位与当前单位相同' });
 
-  const updated = updateUnit(data, target.username, unit);
+  updateUnit(data, target.username, unit);
+  const updated = updateAssignment(data, target.username, division, section);
   saveUsers(data);
 
   const record = {
@@ -698,7 +717,7 @@ async function handlePersonnelTransfer(req, res) {
     username: updated.username,
     displayName: updated.displayName || updated.username,
     from,
-    to: unit,
+    to,
     note,
     actor: actor.username,
     actorRank: actor.rank,
@@ -707,7 +726,7 @@ async function handlePersonnelTransfer(req, res) {
   appendTransfer(record);
 
   logEvent(
-    `人事调遣 actor=${actor.username}/${actor.rank} target=${updated.username} ${from}->${unit} ip=${getClientIp(req)}`
+    `人事调遣 actor=${actor.username}/${actor.rank} target=${updated.username} ${from}->${to} ip=${getClientIp(req)}`
   );
   return sendJson(res, 200, { ok: true, user: publicUser(updated), record });
 }
