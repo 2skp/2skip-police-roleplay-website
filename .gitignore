@@ -155,3 +155,7 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Runtime data (accounts, secrets, records)
+data/
+.lapd-runtime/
