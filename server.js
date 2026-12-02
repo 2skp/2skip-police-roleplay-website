@@ -57,6 +57,18 @@ const {
   appendMail,
   updateMail,
 } = require('./lib/mail');
+const {
+  REPORT_TYPES,
+  STATUSES: REPORT_STATUSES,
+  getType: getReportType,
+  validateReport,
+  loadReports,
+  findReport,
+  createReport,
+  updateReport,
+  reviewReport,
+  removeReport,
+} = require('./lib/reports');
 
 const { buildOfficerDocuments } = require('./lib/officer-docs');
 
@@ -1341,6 +1353,8 @@ function serveStatic(req, res, pathname) {
     relativePath = '/discipline.html';
   } else if (relativePath === '/mail' || relativePath === '/mail/') {
     relativePath = '/mail.html';
+  } else if (relativePath === '/reports' || relativePath === '/reports/') {
+    relativePath = '/reports.html';
   }
 
   if (VIRTUAL_FILES) {
@@ -1375,6 +1389,136 @@ function serveStatic(req, res, pathname) {
     });
     fs.createReadStream(filePath).pipe(res);
   });
+}
+
+// ---- Reports (arrest / incident / use of force) ----
+const IA_UNIT = '专业标准局';
+
+function isSergeantOrAbove(user) {
+  const index = rankIndex(user.rank);
+  return index !== -1 && index <= rankIndex('Sergeant I');
+}
+
+// Reviewers: admin, case managers, Sergeant I+ of the report's own 分局, and Sergeant I+ of 专业标准局 for use-of-force reports
+function isReportReviewer(user, report) {
+  if (isAdmin(user) || canManageCases(user)) return true;
+  if (!isSergeantOrAbove(user)) return false;
+  if (report.type === 'uof' && user.unit === IA_UNIT) return true;
+  const division = publicUser(user).division;
+  return Boolean(
+    division && report.ownerDivision &&
+    report.ownerUnit === user.unit && report.ownerDivision === division
+  );
+}
+
+function reportView(actor, report) {
+  const own = report.author === actor.username;
+  return {
+    ...report,
+    canEdit: own && report.status !== '已审核',
+    canReview: !own && isReportReviewer(actor, report),
+    canDelete: isAdmin(actor) || (own && report.status === '待审核'),
+  };
+}
+
+function handleReports(req, res) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  const reports = loadReports()
+    .filter((r) => r.author === actor.username || isReportReviewer(actor, r))
+    .map((r) => reportView(actor, r));
+  return sendJson(res, 200, {
+    actor: { username: actor.username, displayName: actor.displayName, rank: actor.rank },
+    types: REPORT_TYPES,
+    statuses: REPORT_STATUSES,
+    reports,
+  });
+}
+
+function checkCaseNo(values) {
+  if (values.caseNo && !loadCases().some((c) => c.caseNo === values.caseNo)) {
+    throw Object.assign(new Error(`关联案件 ${values.caseNo} 不存在`), { status: 400 });
+  }
+}
+
+async function handleReportCreate(req, res) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '请求无效' });
+  }
+  const type = getReportType(typeof body.type === 'string' ? body.type : '');
+  if (!type) return sendJson(res, 400, { error: '文书类型不存在' });
+  let record;
+  try {
+    const values = validateReport(type, body.data);
+    checkCaseNo(values);
+    record = createReport(type, values, publicUser(actor));
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '提交失败' });
+  }
+  logEvent(`提交文书 actor=${actor.username} report=${record.reportNo} ip=${getClientIp(req)}`);
+  return sendJson(res, 201, { ok: true, report: reportView(actor, record) });
+}
+
+async function handleReportUpdate(req, res, id) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  const target = findReport(id);
+  if (!target) return sendJson(res, 404, { error: '文书不存在' });
+  if (!reportView(actor, target).canEdit) return sendJson(res, 403, { error: '无权修改该文书' });
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '请求无效' });
+  }
+  let updated;
+  try {
+    const values = validateReport(getReportType(target.type), body.data);
+    checkCaseNo(values);
+    updated = updateReport(id, values);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '修改失败' });
+  }
+  logEvent(`修改文书 actor=${actor.username} report=${updated.reportNo} ip=${getClientIp(req)}`);
+  return sendJson(res, 200, { ok: true, report: reportView(actor, updated) });
+}
+
+async function handleReportReview(req, res, id) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  const target = findReport(id);
+  if (!target) return sendJson(res, 404, { error: '文书不存在' });
+  if (!reportView(actor, target).canReview) return sendJson(res, 403, { error: '无权审核该文书' });
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '请求无效' });
+  }
+  let updated;
+  try {
+    updated = reviewReport(id, body.status, body.comment, actor);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '审核失败' });
+  }
+  logEvent(`审核文书 actor=${actor.username} report=${updated.reportNo} status=${updated.status} ip=${getClientIp(req)}`);
+  return sendJson(res, 200, { ok: true, report: reportView(actor, updated) });
+}
+
+function handleReportDelete(req, res, id) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  const target = findReport(id);
+  if (!target) return sendJson(res, 404, { error: '文书不存在' });
+  if (!reportView(actor, target).canDelete) return sendJson(res, 403, { error: '无权删除该文书' });
+  removeReport(id);
+  logEvent(`删除文书 actor=${actor.username} report=${target.reportNo} ip=${getClientIp(req)}`);
+  return sendJson(res, 200, { ok: true });
 }
 
 // ---- Internal mail ----
@@ -1653,6 +1797,27 @@ const server = http.createServer(async (req, res) => {
         console.error(err);
         if (!res.headersSent) sendJson(res, 500, { error: '服务器内部错误' });
       });
+    }
+    const wrap = (p) => p.catch((err) => {
+      console.error(err);
+      if (!res.headersSent) sendJson(res, 500, { error: '服务器内部错误' });
+    });
+    if (url.pathname === '/api/reports' && req.method === 'GET') {
+      return handleReports(req, res);
+    }
+    if (url.pathname === '/api/reports' && req.method === 'POST') {
+      return wrap(handleReportCreate(req, res));
+    }
+    const reportReviewMatch = url.pathname.match(/^\/api\/reports\/([^/]+)\/review$/);
+    if (reportReviewMatch && req.method === 'POST') {
+      return wrap(handleReportReview(req, res, decodeURIComponent(reportReviewMatch[1])));
+    }
+    const reportMatch = url.pathname.match(/^\/api\/reports\/([^/]+)$/);
+    if (reportMatch && req.method === 'PUT') {
+      return wrap(handleReportUpdate(req, res, decodeURIComponent(reportMatch[1])));
+    }
+    if (reportMatch && req.method === 'DELETE') {
+      return handleReportDelete(req, res, decodeURIComponent(reportMatch[1]));
     }
     if (url.pathname === '/api/mail' && req.method === 'GET') {
       return handleMailList(req, res, url);
