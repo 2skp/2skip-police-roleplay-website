@@ -272,9 +272,10 @@
       <li class="open"><a href="/personnel">人事调遣</a><span>已开放</span></li>
       <li class="open"><a href="/cases">案件档案</a><span>已开放</span></li>
       <li class="open"><a href="/discipline">内务处罚</a><span>已开放</span></li>
+      <li class="open"><a href="/mail">内部邮件</a><span id="mail-unread">已开放</span></li>
     </ul>
 
-    <p class="notice">账号管理、人事调遣、案件档案、内务处罚模块已开放；所有访问均记录至审计日志。</p>
+    <p class="notice">账号管理、人事调遣、案件档案、内务处罚、内部邮件模块已开放；所有访问均记录至审计日志。</p>
   </main>
 
   <div class="loading" id="loading">正在验证身份…</div>
@@ -290,6 +291,13 @@
       function toLogin() {
         window.location.replace('/');
       }
+
+      fetch('/api/mail/unread', { headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (d && d.unread) document.getElementById('mail-unread').textContent = d.unread + ' 封未读';
+        })
+        .catch(function () {});
 
       fetch('/api/me', { headers: { Accept: 'application/json' } })
         .then(function (response) {

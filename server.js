@@ -48,6 +48,15 @@ const {
 } = require('./lib/personnel');
 const { GROUPS, normalizeGroups } = require('./lib/groups');
 const { ORG, isValidAssignment, formatAssignment } = require('./lib/org');
+const {
+  MAX_RECIPIENTS,
+  MAX_SUBJECT,
+  MAX_BODY,
+  listMail,
+  unreadCount,
+  appendMail,
+  updateMail,
+} = require('./lib/mail');
 
 const { buildOfficerDocuments } = require('./lib/officer-docs');
 
@@ -1283,6 +1292,8 @@ function serveStatic(req, res, pathname) {
     relativePath = '/cases.html';
   } else if (relativePath === '/discipline' || relativePath === '/discipline/') {
     relativePath = '/discipline.html';
+  } else if (relativePath === '/mail' || relativePath === '/mail/') {
+    relativePath = '/mail.html';
   }
 
   if (VIRTUAL_FILES) {
@@ -1317,6 +1328,136 @@ function serveStatic(req, res, pathname) {
     });
     fs.createReadStream(filePath).pipe(res);
   });
+}
+
+// ---- Internal mail ----
+function canBroadcastMail(user) {
+  return isAdmin(user) || isSupervisoryRank(user);
+}
+
+function mailDirectory(data) {
+  return data.users
+    .slice()
+    .sort((a, b) => a.username.localeCompare(b.username, undefined, { numeric: true }))
+    .map((user) => {
+      const u = publicUser(user);
+      return {
+        username: u.username,
+        displayName: u.displayName,
+        rank: u.rank,
+        unit: u.unit,
+        division: u.division,
+        section: u.section,
+      };
+    });
+}
+
+function handleMailList(req, res, url) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  const box = url.searchParams.get('box') === 'sent' ? 'sent' : 'inbox';
+  return sendJson(res, 200, {
+    actor: {
+      username: actor.username,
+      displayName: actor.displayName,
+      rank: actor.rank,
+      canBroadcast: canBroadcastMail(actor),
+    },
+    box,
+    unread: unreadCount(actor.username),
+    messages: listMail(actor.username, box),
+    directory: mailDirectory(loadUsers()),
+    units: UNITS,
+    org: ORG,
+  });
+}
+
+function handleMailUnread(req, res) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  return sendJson(res, 200, { unread: unreadCount(actor.username) });
+}
+
+async function handleMailSend(req, res) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '请求无效' });
+  }
+
+  const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
+  const text = typeof body.body === 'string' ? body.body.trim() : '';
+  if (!subject) return sendJson(res, 400, { error: '请输入主题' });
+  if (subject.length > MAX_SUBJECT) return sendJson(res, 400, { error: `主题不能超过 ${MAX_SUBJECT} 个字符` });
+  if (!text) return sendJson(res, 400, { error: '请输入正文' });
+  if (text.length > MAX_BODY) return sendJson(res, 400, { error: `正文不能超过 ${MAX_BODY} 个字符` });
+  if (body.to !== undefined && !Array.isArray(body.to)) {
+    return sendJson(res, 400, { error: '收件人格式不正确' });
+  }
+
+  const data = loadUsers();
+  const recipients = new Set();
+  const labels = [];
+
+  for (const raw of body.to || []) {
+    const user = findUser(data, raw);
+    if (!user) return sendJson(res, 400, { error: `收件人 ${normalizeUsername(raw)} 不存在` });
+    if (!recipients.has(user.username)) labels.push(`${user.displayName || user.username}（${user.username}）`);
+    recipients.add(user.username);
+  }
+
+  const scope = body.scope && typeof body.scope === 'object' ? body.scope : null;
+  if (scope && scope.unit) {
+    if (!canBroadcastMail(actor)) {
+      return sendJson(res, 403, { error: '仅警督及以上可按单位群发' });
+    }
+    const unit = String(scope.unit);
+    const division = typeof scope.division === 'string' ? scope.division : '';
+    const section = typeof scope.section === 'string' ? scope.section : '';
+    if (!isValidUnit(unit) || unit === DEFAULT_UNIT || !isValidAssignment(unit, division, section)) {
+      return sendJson(res, 400, { error: '群发单位无效' });
+    }
+    for (const user of data.users) {
+      const u = publicUser(user);
+      if (u.unit !== unit) continue;
+      if (division && u.division !== division) continue;
+      if (section && u.section !== section) continue;
+      recipients.add(u.username);
+    }
+    labels.unshift(`群发：${formatAssignment({ unit, division, section })}`);
+  }
+
+  recipients.delete(actor.username);
+  if (recipients.size === 0) return sendJson(res, 400, { error: '没有有效的收件人' });
+  if (recipients.size > MAX_RECIPIENTS) {
+    return sendJson(res, 400, { error: `收件人不能超过 ${MAX_RECIPIENTS} 人` });
+  }
+
+  const message = appendMail({
+    id: crypto.randomUUID(),
+    from: actor.username,
+    fromName: actor.displayName || actor.username,
+    to: Array.from(recipients),
+    toLabel: labels.join('、').slice(0, 300),
+    subject,
+    body: text,
+    readBy: [],
+    deletedBy: [],
+    createdAt: new Date().toISOString(),
+  });
+  logEvent(`发送内部邮件 actor=${actor.username} to=${message.to.length} id=${message.id} ip=${getClientIp(req)}`);
+  return sendJson(res, 201, { ok: true, id: message.id, toCount: message.to.length });
+}
+
+function handleMailAction(req, res, id, action) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  if (!updateMail(id, actor.username, action)) return sendJson(res, 404, { error: '邮件不存在' });
+  return sendJson(res, 200, { ok: true, unread: unreadCount(actor.username) });
 }
 
 const server = http.createServer(async (req, res) => {
@@ -1465,6 +1606,23 @@ const server = http.createServer(async (req, res) => {
         console.error(err);
         if (!res.headersSent) sendJson(res, 500, { error: '服务器内部错误' });
       });
+    }
+    if (url.pathname === '/api/mail' && req.method === 'GET') {
+      return handleMailList(req, res, url);
+    }
+    if (url.pathname === '/api/mail' && req.method === 'POST') {
+      return handleMailSend(req, res);
+    }
+    if (url.pathname === '/api/mail/unread' && req.method === 'GET') {
+      return handleMailUnread(req, res);
+    }
+    const mailReadMatch = url.pathname.match(/^\/api\/mail\/([^/]+)\/read$/);
+    if (mailReadMatch && req.method === 'POST') {
+      return handleMailAction(req, res, decodeURIComponent(mailReadMatch[1]), 'read');
+    }
+    const mailMatch = url.pathname.match(/^\/api\/mail\/([^/]+)$/);
+    if (mailMatch && req.method === 'DELETE') {
+      return handleMailAction(req, res, decodeURIComponent(mailMatch[1]), 'delete');
     }
     if (url.pathname === '/api/cases' && req.method === 'GET') {
       return handleCases(req, res);
