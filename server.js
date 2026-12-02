@@ -395,6 +395,20 @@ function canManageCases(user) {
   return index !== -1 && index <= rankIndex(CASE_MANAGER_RANK);
 }
 
+// Who may edit / change status / delete a case record:
+// the creator, case managers (detective bureau Detective II+ or admin),
+// or a Sergeant I+ of the case's own 分局 (unit + division must both match).
+function canEditCase(user, record) {
+  if (!user || !record) return false;
+  if (record.createdBy === user.username) return true;
+  if (canManageCases(user)) return true;
+  const division = publicUser(user).division;
+  if (!division || !record.ownerDivision) return false;
+  if (record.ownerUnit !== user.unit || record.ownerDivision !== division) return false;
+  const index = rankIndex(user.rank);
+  return index !== -1 && index <= rankIndex('Sergeant I');
+}
+
 // Sergeant I and above may view other officers' account details
 const OFFICER_DETAIL_MIN_RANK = 'Sergeant I';
 
@@ -1123,7 +1137,7 @@ function handleCases(req, res) {
   const manager = canManageCases(actor);
   const cases = loadCases().map((item) => ({
     ...item,
-    canEdit: manager || item.createdBy === actor.username,
+    canEdit: canEditCase(actor, item),
   }));
 
   return sendJson(res, 200, {
@@ -1181,7 +1195,7 @@ async function handleCaseUpdate(req, res, id) {
 
   const target = findCase(id);
   if (!target) return sendJson(res, 404, { error: '档案不存在' });
-  if (target.createdBy !== actor.username && !canManageCases(actor)) {
+  if (!canEditCase(actor, target)) {
     return sendJson(res, 403, { error: '无权修改该档案' });
   }
 
@@ -1211,7 +1225,7 @@ async function handleCaseUpdateFull(req, res, id) {
 
   const target = findCase(id);
   if (!target) return sendJson(res, 404, { error: '档案不存在' });
-  if (target.createdBy !== actor.username && !canManageCases(actor)) {
+  if (!canEditCase(actor, target)) {
     return sendJson(res, 403, { error: '无权修改该档案' });
   }
 
@@ -1293,7 +1307,7 @@ function handleCaseDelete(req, res, id) {
 
   const target = findCase(id);
   if (!target) return sendJson(res, 404, { error: '档案不存在' });
-  if (target.createdBy !== actor.username && !canManageCases(actor)) {
+  if (!canEditCase(actor, target)) {
     return sendJson(res, 403, { error: '无权删除该档案' });
   }
 
