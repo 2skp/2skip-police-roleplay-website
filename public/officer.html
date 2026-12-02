@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#09090b" />
+  <title>LSPD 内部警务系统 · 警员主页</title>
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #101013;
+      --line: #1b1b1f;
+      --line-strong: #2a2a2f;
+      --text: #f2f2f3;
+      --muted: #7c7c85;
+      --faint: #4a4a52;
+      --gold: #c9a45c;
+      --danger: #e06c6c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px clamp(16px, 4vw, 32px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      flex: none;
+    }
+
+    .brand .title {
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      white-space: nowrap;
+    }
+
+    .brand .divider { color: var(--faint); font-size: 12px; }
+    .brand .page {
+      font-size: 11.5px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex: none;
+    }
+
+    .link-btn {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .link-btn:hover { color: var(--text); }
+    .link-btn:disabled { opacity: 0.5; cursor: wait; }
+
+    main {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: clamp(34px, 6vw, 56px) 22px 56px;
+    }
+
+    .state {
+      padding: 60px 0;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .state.error { color: var(--danger); }
+
+    .profile {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .profile h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .profile-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 11px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .profile-meta .dot { color: var(--faint); }
+    .profile-meta .unit { color: var(--gold); }
+
+    .tag {
+      flex: none;
+      margin-top: 6px;
+      padding: 3px 8px;
+      border: 1px solid #3b3320;
+      border-radius: 4px;
+      font-size: 10px;
+      letter-spacing: 0.6px;
+      color: var(--gold);
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 20px 0 0;
+    }
+
+    .stat {
+      min-width: 108px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+    }
+
+    .stat b {
+      display: block;
+      font-size: 17px;
+      font-weight: 500;
+      color: #e6e6e9;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 3px;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--faint);
+    }
+
+    .section {
+      margin-top: 34px;
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 4px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      color: #b9b9c0;
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 10.5px;
+      color: var(--faint);
+    }
+
+    .doc-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 13px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .doc-row:first-of-type { border-top: 0; }
+
+    .doc-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .doc-title {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #dedee3;
+      word-break: break-word;
+    }
+
+    .doc-title .case-no {
+      margin-right: 8px;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      color: var(--gold);
+    }
+
+    .doc-meta {
+      margin-top: 5px;
+      font-size: 10.5px;
+      line-height: 1.7;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .doc-side {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      text-align: right;
+    }
+
+    .doc-date {
+      font-size: 10px;
+      color: var(--faint);
+      white-space: nowrap;
+    }
+
+    .doc-link {
+      font-size: 10.5px;
+      color: var(--gold);
+      text-decoration: none;
+      letter-spacing: 0.3px;
+    }
+
+    .doc-link:hover { text-decoration: underline; }
+
+    .chip {
+      display: inline-block;
+      padding: 1px 6px;
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      font-size: 9.5px;
+      color: #b4b4bb;
+      letter-spacing: 0.3px;
+    }
+
+    .empty,
+    .locked {
+      padding: 22px 0 8px;
+      font-size: 11.5px;
+      color: var(--faint);
+    }
+
+    .page-foot {
+      padding: 0 22px 28px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--faint);
+    }
+
+    @media (max-width: 640px) {
+      .brand .page,
+      .brand .divider { display: none; }
+      .top-right { gap: 12px; }
+      .top-right .personnel-link { display: none; }
+      .profile { flex-direction: column; }
+      .stats { gap: 8px; }
+      .stat { flex: 1 1 40%; min-width: 0; }
+      .doc-row { flex-direction: column; gap: 6px; }
+      .doc-side {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" />
+      <span class="title">洛圣都警察局</span>
+      <span class="divider">/</span>
+      <span class="page">警员主页</span>
+    </div>
+    <div class="top-right">
+      <a class="link-btn personnel-link" href="/admin">账号管理</a>
+      <a class="link-btn" href="/dashboard">返回工作台</a>
+      <button class="link-btn" id="logout-btn" type="button">退出登录</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="state" id="loading">正在加载警员档案…</div>
+    <div class="state error" id="error" hidden></div>
+
+    <div id="content" hidden>
+      <header class="profile">
+        <div>
+          <h1 id="officer-name">—</h1>
+          <p class="profile-meta">
+            <span id="officer-badge">—</span>
+            <span class="dot">·</span>
+            <span id="officer-rank">—</span>
+            <span class="dot">·</span>
+            <span class="unit" id="officer-unit">—</span>
+          </p>
+        </div>
+        <span class="tag" id="admin-tag" hidden>管理员账号</span>
+      </header>
+
+      <div class="stats">
+        <div class="stat"><b id="count-cases">0</b><span>案件档案</span></div>
+        <div class="stat"><b id="count-forms">0</b><span>表单文件</span></div>
+        <div class="stat"><b id="count-discipline">0</b><span>内务记录</span></div>
+        <div class="stat"><b id="count-transfers">0</b><span>人事调遣</span></div>
+      </div>
+
+      <div id="sections"></div>
+    </div>
+  </main>
+
+  <footer class="page-foot">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
+
+  <script>
+    (function () {
+      var loading = document.getElementById('loading');
+      var errorBox = document.getElementById('error');
+      var content = document.getElementById('content');
+      var sections = document.getElementById('sections');
+      var logoutButton = document.getElementById('logout-btn');
+      var badge = new URLSearchParams(window.location.search).get('badge');
+
+      function showError(message) {
+        loading.hidden = true;
+        content.hidden = true;
+        errorBox.textContent = message;
+        errorBox.hidden = false;
+      }
+
+      function formatTime(iso) {
+        if (!iso) return '—';
+        var date = new Date(iso);
+        if (isNaN(date.getTime())) return iso;
+        return date.toLocaleString('zh-CN', { hour12: false });
+      }
+
+      function element(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function link(text, href) {
+        var node = document.createElement('a');
+        node.className = 'doc-link';
+        node.href = href;
+        node.textContent = text;
+        return node;
+      }
+
+      function docRow(options) {
+        var row = element('div', 'doc-row');
+        var main = element('div', 'doc-main');
+
+        var title = element('div', 'doc-title');
+        if (options.caseNo) {
+          title.appendChild(element('span', 'case-no', options.caseNo));
+        }
+        title.appendChild(document.createTextNode(options.title));
+        main.appendChild(title);
+
+        if (options.meta) main.appendChild(element('div', 'doc-meta', options.meta));
+        row.appendChild(main);
+
+        var side = element('div', 'doc-side');
+        side.appendChild(element('span', 'doc-date', formatTime(options.createdAt)));
+        if (options.action) side.appendChild(options.action);
+        row.appendChild(side);
+        return row;
+      }
+
+      function renderSection(title, hint, locked, items, buildRow) {
+        var section = element('section', 'section');
+        var head = element('div', 'section-head');
+        head.appendChild(element('h2', '', title));
+        head.appendChild(element('p', '', hint));
+        section.appendChild(head);
+
+        if (locked) {
+          section.appendChild(element('div', 'locked', '仅本人及管理员可见'));
+          sections.appendChild(section);
+          return;
+        }
+
+        if (!items.length) {
+          section.appendChild(element('div', 'empty', '暂无相关文档'));
+          sections.appendChild(section);
+          return;
+        }
+
+        items.forEach(function (item) {
+          section.appendChild(buildRow(item));
+        });
+        sections.appendChild(section);
+      }
+
+      function render(data) {
+        var officer = data.officer;
+        var permissions = data.permissions || {};
+        var docs = data.documents || {};
+        var cases = docs.cases || [];
+        var forms = docs.forms || [];
+        var discipline = docs.discipline || [];
+        var transfers = docs.transfers || [];
+
+        document.title = 'LSPD 内部警务系统 · ' + (officer.displayName || officer.username);
+        document.getElementById('officer-name').textContent = officer.displayName || officer.username;
+        document.getElementById('officer-badge').textContent = '警号 ' + officer.username;
+        document.getElementById('officer-rank').textContent = officer.rank;
+        document.getElementById('officer-unit').textContent = officer.unit || '待分配';
+        if (officer.isSystemAdmin) document.getElementById('admin-tag').hidden = false;
+
+        document.getElementById('count-cases').textContent = cases.length;
+        document.getElementById('count-forms').textContent = permissions.forms ? forms.length : '受限';
+        document.getElementById('count-discipline').textContent = permissions.discipline
+          ? discipline.length
+          : '受限';
+        document.getElementById('count-transfers').textContent = transfers.length;
+
+        renderSection(
+          '案件档案',
+          '共 ' + cases.length + ' 条',
+          false,
+          cases,
+          function (item) {
+            return docRow({
+              caseNo: item.caseNo,
+              title: item.title,
+              meta: item.formName + ' · ' + item.role + ' · 状态：' + item.status,
+              createdAt: item.createdAt,
+              action: link('前往案件档案', '/cases'),
+            });
+          }
+        );
+
+        renderSection(
+          '表单文件',
+          permissions.forms ? '共 ' + forms.length + ' 条' : '受限',
+          !permissions.forms,
+          forms,
+          function (item) {
+            var fields = Object.keys(item.data || {}).map(function (key) {
+              return key + '：' + item.data[key];
+            });
+            var meta = '提交人 ' + item.submittedByName;
+            if (fields.length) meta += ' · ' + fields.join(' · ');
+            return docRow({
+              title: item.templateName,
+              meta: meta,
+              createdAt: item.createdAt,
+              action: link('下载 PDF', item.pdfUrl),
+            });
+          }
+        );
+
+        renderSection(
+          '内务记录',
+          permissions.discipline ? '共 ' + discipline.length + ' 条' : '受限',
+          !permissions.discipline,
+          discipline,
+          function (item) {
+            return docRow({
+              title: item.type,
+              meta:
+                item.reason +
+                ' · 经办 ' +
+                item.actor +
+                (item.actorRank ? '（' + item.actorRank + '）' : ''),
+              createdAt: item.createdAt,
+              action: link('前往内务处罚', '/discipline'),
+            });
+          }
+        );
+
+        renderSection(
+          '人事调遣',
+          '共 ' + transfers.length + ' 条',
+          false,
+          transfers,
+          function (item) {
+            return docRow({
+              title: item.from + ' → ' + item.to,
+              meta:
+                (item.note || '无说明') +
+                ' · 操作人 ' +
+                item.actor +
+                (item.actorRank ? '（' + item.actorRank + '）' : ''),
+              createdAt: item.createdAt,
+              action: link('前往人事调遣', '/personnel'),
+            });
+          }
+        );
+
+        loading.hidden = true;
+        content.hidden = false;
+      }
+
+      async function boot() {
+        try {
+          if (!badge) {
+            var meResponse = await fetch('/api/me', { headers: { Accept: 'application/json' } });
+            if (meResponse.status === 401) return window.location.replace('/');
+            var me = await meResponse.json();
+            if (!me || !me.user) return showError('无法获取当前账号信息');
+            badge = me.user.username;
+            window.history.replaceState(null, '', '/officer?badge=' + encodeURIComponent(badge));
+          }
+
+          var response = await fetch(
+            '/api/officers/' + encodeURIComponent(badge) + '/documents',
+            { headers: { Accept: 'application/json' } }
+          );
+          if (response.status === 401) return window.location.replace('/');
+
+          var data = await response.json().catch(function () { return null; });
+          if (response.status === 404) return showError('未找到该警员');
+          if (!response.ok || !data) {
+            return showError((data && data.error) || '加载警员档案失败');
+          }
+          render(data);
+        } catch (error) {
+          showError('无法连接服务器，请稍后重试');
+        }
+      }
+
+      logoutButton.addEventListener('click', async function () {
+        logoutButton.disabled = true;
+        try {
+          await fetch('/api/logout', { method: 'POST', headers: { Accept: 'application/json' } });
+        } catch (error) {
+          // Return to the login page even if the request fails
+        }
+        window.location.replace('/');
+      });
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

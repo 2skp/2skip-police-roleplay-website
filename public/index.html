@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#09090b" />
+  <title>LSPD 内部警务系统 · 登录</title>
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #101013;
+      --line: #232327;
+      --line-focus: #55555e;
+      --text: #f2f2f3;
+      --muted: #7c7c85;
+      --faint: #4a4a52;
+      --danger: #e06c6c;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 312px;
+    }
+
+    .brand {
+      text-align: center;
+    }
+
+    .logo {
+      width: 128px;
+      height: 128px;
+      display: block;
+      margin: 0 auto;
+      border-radius: 50%;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .brand h1 {
+      margin: 22px 0 8px;
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: 3px;
+      text-indent: 3px;
+      color: #ececee;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 10.5px;
+      letter-spacing: 4px;
+      text-indent: 4px;
+      color: var(--muted);
+    }
+
+    form {
+      margin-top: 38px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: #8a8a92;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .field input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      letter-spacing: 0.3px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field input::placeholder {
+      color: #4f4f57;
+    }
+
+    .field input:hover {
+      border-color: #2e2e33;
+    }
+
+    .field input:focus {
+      border-color: var(--line-focus);
+    }
+
+    .field.password input {
+      padding-right: 52px;
+    }
+
+    .toggle {
+      position: absolute;
+      top: 0;
+      right: 0;
+      height: 44px;
+      padding: 0 12px;
+      border: 0;
+      background: transparent;
+      color: #6b6b74;
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .toggle:hover { color: #b9b9c0; }
+
+    .alert {
+      display: none;
+      margin: 2px 0 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--danger);
+    }
+
+    .alert.show { display: block; }
+
+    .submit {
+      width: 100%;
+      height: 44px;
+      margin-top: 6px;
+      border: 0;
+      border-radius: 7px;
+      background: #e8e8ea;
+      color: #0a0a0c;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 4px;
+      text-indent: 4px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .submit:hover:not(:disabled) { background: #ffffff; }
+
+    .submit:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    .submit:focus-visible,
+    .toggle:focus-visible {
+      outline: 2px solid var(--line-focus);
+      outline-offset: 2px;
+    }
+
+    .foot {
+      margin-top: 56px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: var(--faint);
+    }
+
+    .shake { animation: shake 0.4s ease; }
+
+    @keyframes shake {
+      20%, 60% { transform: translateX(-3px); }
+      40%, 80% { transform: translateX(3px); }
+    }
+
+    @media (max-width: 420px) {
+      body { padding: 32px 16px; }
+      .logo { width: 108px; height: 108px; }
+      .brand h1 { font-size: 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="brand">
+      <img class="logo" src="/assets/lspd-logo.png" alt="LSPD 警徽" />
+      <h1>洛圣都警察局</h1>
+      <p>内部警务系统</p>
+    </header>
+
+    <form id="login-form" novalidate>
+      <div class="field">
+        <label for="username">警号</label>
+        <div class="input-wrap">
+          <input
+            id="username"
+            name="username"
+            type="text"
+            placeholder="请输入警号"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            maxlength="64"
+            required
+            autofocus
+          />
+        </div>
+      </div>
+
+      <div class="field password">
+        <label for="password">密码</label>
+        <div class="input-wrap">
+          <input
+            id="password"
+            name="password"
+            type="password"
+            placeholder="请输入密码"
+            autocomplete="current-password"
+            maxlength="128"
+            required
+          />
+          <button class="toggle" id="toggle-password" type="button" aria-label="显示密码" aria-pressed="false">显示</button>
+        </div>
+      </div>
+
+      <div class="alert" id="form-alert" role="alert" aria-live="polite"></div>
+
+      <button class="submit" id="submit-btn" type="submit">登录</button>
+    </form>
+
+    <footer class="foot">仅限授权人员使用</footer>
+  </main>
+
+  <script>
+    (function () {
+      var form = document.getElementById('login-form');
+      var wrap = document.querySelector('.wrap');
+      var usernameInput = document.getElementById('username');
+      var passwordInput = document.getElementById('password');
+      var toggleButton = document.getElementById('toggle-password');
+      var submitButton = document.getElementById('submit-btn');
+      var alertBox = document.getElementById('form-alert');
+      var submitting = false;
+
+      function showAlert(message) {
+        alertBox.textContent = message;
+        alertBox.classList.add('show');
+        wrap.classList.remove('shake');
+        void wrap.offsetWidth;
+        wrap.classList.add('shake');
+      }
+
+      function clearAlert() {
+        alertBox.classList.remove('show');
+        alertBox.textContent = '';
+      }
+
+      toggleButton.addEventListener('click', function () {
+        var willShow = passwordInput.type === 'password';
+        passwordInput.type = willShow ? 'text' : 'password';
+        toggleButton.textContent = willShow ? '隐藏' : '显示';
+        toggleButton.setAttribute('aria-label', willShow ? '隐藏密码' : '显示密码');
+        toggleButton.setAttribute('aria-pressed', String(willShow));
+        passwordInput.focus();
+      });
+
+      [usernameInput, passwordInput].forEach(function (input) {
+        input.addEventListener('input', clearAlert);
+      });
+
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (submitting) return;
+
+        clearAlert();
+        var username = usernameInput.value.trim();
+        var password = passwordInput.value;
+
+        if (!username) {
+          showAlert('请输入警号');
+          usernameInput.focus();
+          return;
+        }
+        if (!password) {
+          showAlert('请输入密码');
+          passwordInput.focus();
+          return;
+        }
+
+        submitting = true;
+        submitButton.disabled = true;
+        submitButton.textContent = '验证中…';
+
+        try {
+          var response = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ username: username, password: password }),
+          });
+          var data = null;
+          try {
+            data = await response.json();
+          } catch (e) {
+            data = null;
+          }
+
+          if (response.ok) {
+            window.location.replace('/dashboard');
+            return;
+          }
+
+          showAlert((data && data.error) || '登录失败，请稍后重试');
+          passwordInput.value = '';
+          passwordInput.focus();
+        } catch (error) {
+          showAlert('无法连接服务器，请稍后重试');
+        } finally {
+          submitting = false;
+          submitButton.disabled = false;
+          submitButton.textContent = '登录';
+        }
+      });
+
+      // Signed-in users go straight to the workspace
+      fetch('/api/me', { headers: { Accept: 'application/json' } })
+        .then(function (response) {
+          if (response.ok) window.location.replace('/dashboard');
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

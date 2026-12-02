@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#09090b" />
+  <title>LSPD 内部警务系统 · 内务处罚</title>
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #101013;
+      --line: #1b1b1f;
+      --line-strong: #2a2a2f;
+      --text: #f2f2f3;
+      --muted: #7c7c85;
+      --faint: #4a4a52;
+      --danger: #e06c6c;
+      --success: #6fbf8b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px clamp(16px, 4vw, 32px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      user-select: none;
+      flex: none;
+    }
+
+    .brand .title {
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand .divider {
+      color: var(--faint);
+      font-size: 12px;
+      flex: none;
+    }
+
+    .brand .page {
+      font-size: 11.5px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex: none;
+    }
+
+    .user {
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    .user .name {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .user .meta {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .link-btn:hover { color: var(--text); }
+
+    main {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: clamp(36px, 6vw, 60px) 22px 56px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .sub {
+      margin: 9px 0 0;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .notice {
+      display: none;
+      margin: 22px 0 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .notice.show { display: block; }
+    .notice.error { color: var(--danger); border-color: #3a2527; }
+    .notice.success { color: var(--success); border-color: #22352a; }
+
+    .section {
+      margin-top: 40px;
+      border-top: 1px solid var(--line);
+      padding-top: 20px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      color: #b9b9c0;
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    .record-form {
+      display: grid;
+      grid-template-columns: minmax(150px, 1fr) minmax(170px, 1.4fr) minmax(170px, 1.4fr);
+      gap: 14px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: #8a8a92;
+    }
+
+    input,
+    select {
+      width: 100%;
+      height: 40px;
+      padding: 0 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input::placeholder { color: #4f4f57; }
+
+    input:focus,
+    select:focus { border-color: #55555e; }
+
+    select {
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, #77777f 50%),
+        linear-gradient(135deg, #77777f 50%, transparent 50%);
+      background-position: calc(100% - 16px) 17px, calc(100% - 11px) 17px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      padding-right: 30px;
+      cursor: pointer;
+    }
+
+    option {
+      background: #131316;
+      color: var(--text);
+    }
+
+    .primary {
+      height: 40px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 7px;
+      background: #e8e8ea;
+      color: #0a0a0c;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .primary:hover:not(:disabled) { background: #ffffff; }
+    .primary:disabled { opacity: 0.45; cursor: wait; }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .pdf-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: #b4b4bb;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .pdf-option input {
+      width: 13px;
+      height: 13px;
+      accent-color: #e8e8ec;
+      cursor: pointer;
+    }
+
+    .record-head,
+    .record-row {
+      display: grid;
+      grid-template-columns: 148px minmax(130px, 0.9fr) minmax(140px, 1.2fr) minmax(140px, 1.2fr) 120px 54px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .record-head {
+      padding: 0 0 10px;
+      font-size: 10.5px;
+      letter-spacing: 1.2px;
+      color: var(--faint);
+    }
+
+    .record-row {
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: #b4b4bb;
+    }
+
+    .record-row .time {
+      color: var(--muted);
+      font-size: 11.5px;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .record-row .person {
+      letter-spacing: 0.4px;
+      word-break: break-word;
+    }
+
+    .record-row .person em {
+      display: block;
+      margin-top: 3px;
+      font-style: normal;
+      font-size: 10.5px;
+      color: var(--faint);
+    }
+
+    .record-row .reason {
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .record-row .result {
+      color: #c9a45c;
+      word-break: break-word;
+    }
+
+    .record-row .actor {
+      color: var(--faint);
+      font-size: 11.5px;
+      word-break: break-word;
+    }
+
+    .delete-btn {
+      height: 26px;
+      padding: 0 10px;
+      border: 1px solid #3a2527;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--danger);
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .delete-btn:hover { border-color: #5a3336; color: #f08585; }
+
+    .empty,
+    .loading {
+      padding: 30px 0;
+      text-align: center;
+      font-size: 12px;
+      color: var(--faint);
+    }
+
+    .page-foot {
+      padding: 0 22px 28px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--faint);
+    }
+
+    @media (max-width: 760px) {
+      .user { display: none; }
+      .brand .page,
+      .brand .divider { display: none; }
+      .record-form { grid-template-columns: 1fr; }
+      .primary { width: 100%; }
+      .record-head { display: none; }
+      .record-row {
+        grid-template-columns: 1fr auto;
+        gap: 5px 14px;
+        padding: 15px 0;
+      }
+      .record-row .time { grid-column: 1 / -1; white-space: normal; }
+      .record-row .person { grid-column: 1; }
+      .record-row .action { grid-column: 2; text-align: right; }
+      .record-row .reason,
+      .record-row .result,
+      .record-row .actor { grid-column: 1 / -1; }
+      .record-row .action { grid-column: 2; text-align: right; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" />
+      <span class="title">洛圣都警察局</span>
+      <span class="divider">/</span>
+      <span class="page">内务处罚</span>
+    </div>
+    <div class="top-right">
+      <div class="user">
+        <span class="name" id="top-name">—</span>
+        <span class="meta" id="top-meta">—</span>
+      </div>
+      <a class="link-btn" href="/dashboard">返回工作台</a>
+      <button class="link-btn" id="logout-btn" type="button">退出登录</button>
+    </div>
+  </header>
+
+  <main>
+    <h1>内务处罚</h1>
+    <p class="sub">查看内务处罚记录；警督及以上警官可在下方提交处罚表单。普通警员仅可查看本人的处罚记录，所有操作均记录至审计日志。</p>
+
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+    <section class="section" id="punish-section" hidden>
+      <div class="section-head">
+        <h2>提交处罚表单</h2>
+        <p>警督及以上可提交，仅可处罚职级低于自己的警员</p>
+      </div>
+
+      <form id="punish-form" novalidate>
+        <div class="record-form">
+          <div class="field">
+            <label for="punish-user">被处罚警员</label>
+            <select id="punish-user" required></select>
+          </div>
+          <div class="field">
+            <label for="punish-reason">处罚原因</label>
+            <input id="punish-reason" type="text" maxlength="300" placeholder="请输入处罚原因" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="punish-result">处罚结果</label>
+            <input id="punish-result" type="text" maxlength="300" placeholder="请输入处罚结果" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <label class="pdf-option">
+            <input type="checkbox" id="punish-pdf" />
+            <span>同时输出 PDF 报告</span>
+          </label>
+          <button class="primary" id="punish-btn" type="submit">提交表单</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>处罚记录</h2>
+        <p id="record-summary">—</p>
+      </div>
+
+      <div class="record-head">
+        <span>时间</span>
+        <span>被处罚警员</span>
+        <span>处罚原因</span>
+        <span>处罚结果</span>
+        <span>经办人</span>
+        <span></span>
+      </div>
+
+      <div id="record-list">
+        <div class="loading">正在加载处罚记录…</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-foot">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
+
+  <script>
+    (function () {
+      var notice = document.getElementById('notice');
+      var punishSection = document.getElementById('punish-section');
+      var punishForm = document.getElementById('punish-form');
+      var punishButton = document.getElementById('punish-btn');
+      var punishUser = document.getElementById('punish-user');
+      var punishReason = document.getElementById('punish-reason');
+      var punishResult = document.getElementById('punish-result');
+      var punishPdfOption = document.getElementById('punish-pdf');
+      var recordList = document.getElementById('record-list');
+      var recordSummary = document.getElementById('record-summary');
+      var logoutButton = document.getElementById('logout-btn');
+
+      function showNotice(message, type) {
+        notice.textContent = message;
+        notice.className = 'notice show' + (type ? ' ' + type : '');
+      }
+
+      function clearNotice() {
+        notice.className = 'notice';
+        notice.textContent = '';
+      }
+
+      function goLogin() {
+        window.location.replace('/');
+      }
+
+      function makeOption(value, label) {
+        var option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        return option;
+      }
+
+      function makeCell(className, text) {
+        var cell = document.createElement('div');
+        cell.className = className;
+        cell.textContent = text;
+        return cell;
+      }
+
+      function formatTime(iso) {
+        var date = new Date(iso);
+        if (isNaN(date.getTime())) return iso || '—';
+        return date.toLocaleString('zh-CN', { hour12: false });
+      }
+
+      function fillPunishForm(data) {
+        punishUser.textContent = '';
+        punishUser.appendChild(makeOption('', '请选择被处罚警员'));
+        var candidates = (data.users || []).filter(function (user) {
+          return user.canPunish;
+        });
+        candidates.forEach(function (user) {
+          punishUser.appendChild(
+            makeOption(
+              user.username,
+              user.username + ' · ' + (user.displayName || user.username) + '（' + user.rank + ' · ' + user.unit + '）'
+            )
+          );
+        });
+
+        var canSubmit = Boolean(data.actor && data.actor.canSubmit) && candidates.length > 0;
+        punishSection.hidden = !Boolean(data.actor && data.actor.canSubmit);
+        punishButton.disabled = !canSubmit;
+        punishUser.disabled = !canSubmit;
+        punishReason.disabled = !canSubmit;
+        punishResult.disabled = !canSubmit;
+        if (punishPdfOption) punishPdfOption.disabled = !canSubmit;
+        if (data.actor && data.actor.canSubmit && candidates.length === 0) {
+          punishUser.appendChild(makeOption('', '暂无可处罚的警员'));
+        }
+      }
+
+      function renderRecords(records, viewAll) {
+        recordList.textContent = '';
+        if (!records.length) {
+          var empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = viewAll ? '暂无处罚记录' : '你暂无处罚记录';
+          recordList.appendChild(empty);
+          return;
+        }
+
+        records.forEach(function (record) {
+          var row = document.createElement('div');
+          row.className = 'record-row';
+
+          row.appendChild(makeCell('time', formatTime(record.createdAt)));
+
+          var person = document.createElement('div');
+          person.className = 'person';
+          person.appendChild(
+            document.createTextNode((record.displayName || record.username) + ' · ' + record.username)
+          );
+          var extra = [];
+          if (record.rank) extra.push(record.rank);
+          if (record.unit) extra.push(record.unit);
+          if (extra.length) {
+            var meta = document.createElement('em');
+            meta.textContent = extra.join(' · ');
+            person.appendChild(meta);
+          }
+          row.appendChild(person);
+
+          row.appendChild(makeCell('reason', record.reason || '—'));
+          row.appendChild(makeCell('result', record.result || '—'));
+          row.appendChild(makeCell('actor', record.actor + ' · ' + (record.actorRank || '')));
+
+          var action = document.createElement('div');
+          action.className = 'action';
+          if (record.canDelete) {
+            var deleteButton = document.createElement('button');
+            deleteButton.type = 'button';
+            deleteButton.className = 'delete-btn';
+            deleteButton.textContent = '删除';
+            deleteButton.addEventListener('click', function () {
+              deleteRecord(record);
+            });
+            action.appendChild(deleteButton);
+          }
+          row.appendChild(action);
+
+          recordList.appendChild(row);
+        });
+      }
+
+      async function deleteRecord(record) {
+        if (!window.confirm('确定删除这条对内务处罚记录吗？')) return;
+        clearNotice();
+        try {
+          var response = await fetch('/api/discipline/' + encodeURIComponent(record.id), {
+            method: 'DELETE',
+            headers: { Accept: 'application/json' },
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok) {
+            showNotice((data && data.error) || '删除失败', 'error');
+            return;
+          }
+          showNotice('处罚记录已删除', 'success');
+          await loadData();
+        } catch (error) {
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        }
+      }
+
+      async function loadData() {
+        try {
+          var response = await fetch('/api/discipline', {
+            headers: { Accept: 'application/json' },
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok || !data) {
+            showNotice((data && data.error) || '加载内务处罚数据失败', 'error');
+            return;
+          }
+
+          document.getElementById('top-name').textContent =
+            data.actor.displayName || data.actor.username;
+          document.getElementById('top-meta').textContent =
+            data.actor.rank + ' · ' + data.actor.username;
+          recordSummary.textContent = data.viewAll
+            ? '全部记录 · 共 ' + data.records.length + ' 条'
+            : '与我相关 · 共 ' + data.records.length + ' 条';
+          fillPunishForm(data);
+          renderRecords(data.records || [], data.viewAll);
+        } catch (error) {
+          recordList.textContent = '';
+          var failed = document.createElement('div');
+          failed.className = 'empty';
+          failed.textContent = '无法连接服务器，请刷新页面重试。';
+          recordList.appendChild(failed);
+        }
+      }
+
+      punishForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        clearNotice();
+
+        var username = punishUser.value;
+        var reason = punishReason.value.trim();
+        var result = punishResult.value.trim();
+
+        if (!username) return showNotice('请选择被处罚警员', 'error');
+        if (!reason) return showNotice('请填写处罚原因', 'error');
+        if (!result) return showNotice('请填写处罚结果', 'error');
+
+        punishButton.disabled = true;
+        punishButton.textContent = '提交中…';
+        try {
+          var response = await fetch('/api/discipline', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ username: username, reason: reason, result: result }),
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok) {
+            showNotice((data && data.error) || '提交失败', 'error');
+            return;
+          }
+
+          var wantPdf = Boolean(punishPdfOption && punishPdfOption.checked);
+          punishReason.value = '';
+          punishResult.value = '';
+          punishUser.value = '';
+          if (punishPdfOption) punishPdfOption.checked = false;
+          showNotice('处罚表单已提交', 'success');
+          if (wantPdf && data.record) {
+            var downloadLink = document.createElement('a');
+            downloadLink.href = '/api/discipline/' + encodeURIComponent(data.record.id) + '/pdf';
+            downloadLink.download = '';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            downloadLink.remove();
+          }
+          await loadData();
+        } catch (error) {
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        } finally {
+          punishButton.textContent = '提交表单';
+          punishButton.disabled = false;
+        }
+      });
+
+      logoutButton.addEventListener('click', async function () {
+        logoutButton.disabled = true;
+        try {
+          await fetch('/api/logout', { method: 'POST', headers: { Accept: 'application/json' } });
+        } catch (error) {
+          // Return to the login page even if the request fails
+        }
+        goLogin();
+      });
+
+      loadData();
+    })();
+  </script>
+</body>
+</html>

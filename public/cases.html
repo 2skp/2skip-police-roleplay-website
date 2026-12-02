@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#09090b" />
+  <title>LSPD 内部警务系统 · 案件档案</title>
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #101013;
+      --line: #1b1b1f;
+      --line-strong: #2a2a2f;
+      --text: #f2f2f3;
+      --muted: #7c7c85;
+      --faint: #4a4a52;
+      --danger: #e06c6c;
+      --success: #6fbf8b;
+      --gold: #c9a45c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px clamp(16px, 4vw, 32px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      user-select: none;
+      flex: none;
+    }
+
+    .brand .title {
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand .divider {
+      color: var(--faint);
+      font-size: 12px;
+      flex: none;
+    }
+
+    .brand .page {
+      font-size: 11.5px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex: none;
+    }
+
+    .user {
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    .user .name {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .user .meta {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .link-btn:hover { color: var(--text); }
+
+    main {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: clamp(36px, 6vw, 60px) 22px 56px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .sub {
+      margin: 9px 0 0;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .notice {
+      display: none;
+      margin: 22px 0 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .notice.show { display: block; }
+    .notice.error { color: var(--danger); border-color: #3a2527; }
+    .notice.success { color: var(--success); border-color: #22352a; }
+
+    .section {
+      margin-top: 40px;
+      border-top: 1px solid var(--line);
+      padding-top: 20px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      color: #b9b9c0;
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    .format-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .format-row label {
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: #8a8a92;
+      white-space: nowrap;
+    }
+
+    .format-row select { width: 190px; }
+
+    .form-group-title {
+      margin: 26px 0 12px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 1.6px;
+      color: var(--faint);
+    }
+
+    .form-group-title:first-of-type { margin-top: 0; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .field.span-2 { grid-column: 1 / -1; }
+
+    .field label {
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: #8a8a92;
+    }
+
+    .field label .req {
+      margin-left: 4px;
+      color: var(--danger);
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input,
+    select {
+      height: 40px;
+      padding: 0 11px;
+    }
+
+    textarea {
+      padding: 10px 11px;
+      min-height: 82px;
+      line-height: 1.6;
+      resize: vertical;
+    }
+
+    input::placeholder,
+    textarea::placeholder { color: #4f4f57; }
+
+    input:focus,
+    select:focus,
+    textarea:focus { border-color: #55555e; }
+
+    input[readonly] {
+      color: var(--muted);
+      background: #0c0c0e;
+      cursor: default;
+    }
+
+    select {
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, #77777f 50%),
+        linear-gradient(135deg, #77777f 50%, transparent 50%);
+      background-position: calc(100% - 16px) 17px, calc(100% - 11px) 17px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      padding-right: 30px;
+      cursor: pointer;
+    }
+
+    option {
+      background: #131316;
+      color: var(--text);
+    }
+
+    .officer-box { position: relative; }
+
+    .officer-display {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      width: 100%;
+      min-height: 40px;
+      padding: 6px 30px 6px 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      cursor: pointer;
+      position: relative;
+      transition: border-color 0.15s;
+    }
+
+    .officer-display:hover,
+    .officer-display.open { border-color: #55555e; }
+
+    .officer-display::after {
+      content: '';
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      width: 5px;
+      height: 5px;
+      margin-top: -4px;
+      border-right: 1px solid #77777f;
+      border-bottom: 1px solid #77777f;
+      transform: rotate(45deg);
+    }
+
+    .officer-display .placeholder { color: #4f4f57; }
+
+    .officer-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 100%;
+      padding: 2px 7px;
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      background: #16161a;
+      font-size: 11.5px;
+      color: #d8d8dc;
+    }
+
+    .officer-chip > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .officer-chip > button {
+      width: 14px;
+      height: 14px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      flex: none;
+    }
+
+    .officer-chip > button:hover { color: var(--danger); }
+
+    .officer-menu {
+      position: absolute;
+      z-index: 30;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: #121215;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .officer-menu[hidden] { display: none; }
+
+    .officer-search {
+      height: 36px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      background: transparent;
+      padding: 0 11px;
+    }
+
+    .officer-search:focus { border-color: var(--line); }
+
+    .officer-list {
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+
+    .officer-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 9px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .officer-option:hover { background: #1c1c21; }
+    .officer-option.selected { color: var(--gold); }
+    .officer-option.clear { color: var(--danger); }
+
+    .officer-option .meta {
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .officer-empty {
+      padding: 12px 10px;
+      font-size: 11.5px;
+      color: var(--faint);
+      text-align: center;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+
+    .primary {
+      height: 40px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 7px;
+      background: #e8e8ea;
+      color: #0a0a0c;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .primary:hover:not(:disabled) { background: #ffffff; }
+    .primary:disabled { opacity: 0.45; cursor: wait; }
+
+    .ghost-btn {
+      height: 40px;
+      padding: 0 18px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .ghost-btn:hover { border-color: #55555e; color: var(--text); }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: 1fr 180px;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+
+    .case-card {
+      border-top: 1px solid var(--line);
+      padding: 18px 0;
+    }
+
+    .case-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .case-title {
+      font-size: 14px;
+      color: #e6e6e9;
+      letter-spacing: 0.3px;
+      word-break: break-word;
+    }
+
+    .case-no {
+      margin-left: 10px;
+      font-size: 10.5px;
+      color: var(--faint);
+      letter-spacing: 0.6px;
+      white-space: nowrap;
+    }
+
+    .case-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: none;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .form-tag {
+      padding: 2px 7px;
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      font-size: 10px;
+      letter-spacing: 0.5px;
+      color: var(--faint);
+      white-space: nowrap;
+    }
+
+    .status {
+      padding: 2px 8px;
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      font-size: 10px;
+      letter-spacing: 0.6px;
+      white-space: nowrap;
+    }
+
+    .status.open { color: var(--gold); border-color: #3b3320; }
+    .status.closed { color: var(--success); border-color: #22352a; }
+    .status.archived { color: var(--muted); border-color: var(--line-strong); }
+
+    .case-time {
+      font-size: 11px;
+      color: var(--faint);
+      white-space: nowrap;
+    }
+
+    .case-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 18px;
+      margin-top: 9px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .case-meta b {
+      font-weight: 400;
+      color: #9a9aa2;
+    }
+
+    .case-desc {
+      margin: 10px 0 0;
+      font-size: 12px;
+      line-height: 1.7;
+      color: #b4b4bb;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .case-desc.clamp {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .case-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .status-select {
+      width: 120px;
+      height: 28px;
+      padding: 0 24px 0 10px;
+      font-size: 11px;
+      background-position: calc(100% - 14px) 12px, calc(100% - 9px) 12px;
+    }
+
+    .toggle-btn {
+      height: 28px;
+      padding: 0 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: transparent;
+      color: #b4b4bb;
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .toggle-btn:hover { border-color: #55555e; color: #ffffff; }
+
+    .download-btn {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+    }
+
+    .delete-btn {
+      height: 28px;
+      padding: 0 12px;
+      border: 1px solid #3a2527;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--danger);
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .delete-btn:hover { border-color: #5a3336; color: #f08585; }
+
+    .detail {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0c0c0e;
+    }
+
+    .detail[hidden] { display: none; }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 24px;
+    }
+
+    .detail-group {
+      grid-column: 1 / -1;
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 10.5px;
+      letter-spacing: 1.2px;
+      color: var(--faint);
+    }
+
+    .detail-group:first-child {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .detail-item { min-width: 0; }
+    .detail-item.span-2 { grid-column: 1 / -1; }
+
+    .detail-label {
+      display: block;
+      font-size: 10.5px;
+      letter-spacing: 0.8px;
+      color: var(--faint);
+    }
+
+    .detail-value {
+      display: block;
+      margin-top: 4px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #b4b4bb;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .empty,
+    .loading {
+      padding: 30px 0;
+      text-align: center;
+      font-size: 12px;
+      color: var(--faint);
+    }
+
+    .page-foot {
+      padding: 0 22px 28px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--faint);
+    }
+
+    @media (max-width: 760px) {
+      .user { display: none; }
+      .brand .page,
+      .brand .divider { display: none; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.span-2 { grid-column: auto; }
+      .filter-grid { grid-template-columns: 1fr; }
+      .primary { width: 100%; }
+      .ghost-btn { width: 100%; }
+      .case-head { flex-direction: column; gap: 6px; }
+      .case-right { gap: 10px; justify-content: flex-start; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .detail-item.span-2 { grid-column: auto; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" />
+      <span class="title">洛圣都警察局</span>
+      <span class="divider">/</span>
+      <span class="page">案件档案</span>
+    </div>
+    <div class="top-right">
+      <div class="user">
+        <span class="name" id="top-name">—</span>
+        <span class="meta" id="top-meta">—</span>
+      </div>
+      <a class="link-btn" href="/dashboard">返回工作台</a>
+      <button class="link-btn" id="logout-btn" type="button">退出登录</button>
+    </div>
+  </header>
+
+  <main>
+    <h1>案件档案</h1>
+    <p class="sub">登记与查询案件归档表和帮派统计档案。档案编号由系统自动生成，归档/签署信息自动补齐；所有操作均记录至审计日志。</p>
+
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>档案表单</h2>
+        <p id="form-hint">—</p>
+      </div>
+
+      <div class="format-row">
+        <label for="format-select">表单格式</label>
+        <select id="format-select">
+          <option value="case">案件归档表</option>
+          <option value="gang">帮派统计</option>
+        </select>
+      </div>
+
+      <div id="form-container"></div>
+
+      <div class="form-actions">
+        <button class="primary" id="submit-btn" type="submit" form="active-form">提交归档表</button>
+        <button class="ghost-btn" id="cancel-edit-btn" type="button" hidden>取消编辑</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>档案列表</h2>
+        <p id="case-summary">—</p>
+      </div>
+
+      <div class="filter-grid">
+        <input id="case-search" type="search" placeholder="搜索编号、名称、地点、警员或档案内容" autocomplete="off" />
+        <select id="case-status-filter"></select>
+      </div>
+
+      <div id="case-list">
+        <div class="loading">正在加载档案…</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-foot">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
+
+  <script>
+    (function () {
+      var SCHEMAS = {
+        case: {
+          name: '案件归档表',
+          submitText: '提交归档表',
+          groups: [
+            {
+              title: '一、基本信息',
+              fields: [
+                { key: 'caseNo', label: '案件编号', type: 'display', auto: 'caseNo' },
+                { key: 'type', label: '案件类型', type: 'select', optionsKey: 'types', required: true, requiredMessage: '请选择案件类型', placeholder: '请选择案件类型' },
+                { key: 'status', label: '案件状态', type: 'select', optionsKey: 'statuses', default: '侦办中' },
+                { key: 'incidentAt', label: '案发日期与时间', type: 'datetime-local', required: true, requiredMessage: '请选择案发日期与时间' },
+                { key: 'location', label: '案发地点', type: 'text', max: 120, required: true, requiredMessage: '请输入案发地点', placeholder: '例如：小首尔街区 Vinewood 大道 12 号', span: true }
+              ]
+            },
+            {
+              title: '二、人员信息',
+              fields: [
+                { key: 'lead', label: '主办警员', type: 'officer', required: true, requiredMessage: '请选择主办警员', placeholder: '搜索并选择主办警员' },
+                { key: 'assistingOfficers', label: '协助警员', type: 'officer', multiple: true, placeholder: '搜索并添加协助警员' },
+                { key: 'involvedPersons', label: '涉案人员', type: 'textarea', max: 500, placeholder: '涉案人员姓名、身份与关联情况' },
+                { key: 'victimInfo', label: '受害者信息', type: 'textarea', max: 500, placeholder: '姓名、联系方式、伤情等' },
+                { key: 'suspectInfo', label: '嫌疑人信息', type: 'textarea', max: 500, placeholder: '姓名、体貌特征、下落等', span: true }
+              ]
+            },
+            {
+              title: '三、案件详情',
+              fields: [
+                { key: 'summary', label: '案件经过', type: 'textarea', max: 2000, required: true, requiredMessage: '请填写案件经过', placeholder: '按时间顺序描述案件经过', span: true },
+                { key: 'evidence', label: '现场证据', type: 'textarea', max: 1000, placeholder: '物证、痕迹、监控等' },
+                { key: 'witnessStatements', label: '证人陈述', type: 'textarea', max: 1000, placeholder: '证人姓名与陈述要点' },
+                { key: 'arrestInfo', label: '逮捕情况', type: 'textarea', max: 1000, placeholder: '是否逮捕、时间地点、执行警员等' },
+                { key: 'charges', label: '涉及罪名', type: 'textarea', max: 500, placeholder: '例如：持械抢劫、拒捕' },
+                { key: 'useOfForce', label: '使用武力情况', type: 'textarea', max: 500, placeholder: '如未使用武力可填写“无”', span: true }
+              ]
+            },
+            {
+              title: '四、附件与后续',
+              fields: [
+                { key: 'attachments', label: '随附文件及照片', type: 'textarea', max: 500, placeholder: '文件名或照片说明' },
+                { key: 'followUp', label: '后续调查记录', type: 'textarea', max: 2000, placeholder: '后续侦查、走访、鉴定等' },
+                { key: 'disposition', label: '案件处理结果', type: 'textarea', max: 500, placeholder: '例如：移送检察机关' },
+                { key: 'supervisorReview', label: '主管审核', type: 'textarea', max: 500, placeholder: '主管审核意见' }
+              ]
+            },
+            {
+              title: '五、归档信息（自动填写）',
+              fields: [
+                { key: 'filedBy', label: '归档警员', type: 'display', auto: 'filedBy' },
+                { key: 'filedAt', label: '归档日期', type: 'display', auto: 'filedAt' }
+              ]
+            }
+          ]
+        },
+        gang: {
+          name: '帮派统计',
+          submitText: '提交帮派统计',
+          groups: [
+            {
+              title: '一、档案基本信息',
+              fields: [
+                { key: 'caseNo', label: '档案编号', type: 'display', auto: 'caseNo' },
+                { key: 'gangName', label: '调查组织名称', type: 'text', max: 80, required: true, requiredMessage: '请输入调查组织名称', placeholder: '帮派或组织名称' },
+                { key: 'aliases', label: '组织别名', type: 'text', max: 200, placeholder: '多个别名用顿号分隔' },
+                { key: 'leadDetective', label: '调查负责人', type: 'officer', required: true, requiredMessage: '请选择调查负责人', placeholder: '搜索并选择调查负责人' },
+                { key: 'assignedDivision', label: '所属部门', type: 'text', max: 60, placeholder: '例如：警探局帮派调查科' },
+                { key: 'jurisdiction', label: '管辖区域', type: 'text', max: 120, placeholder: '例如：小首尔、戴维斯' },
+                { key: 'status', label: '档案状态', type: 'select', optionsKey: 'statuses', default: '侦办中' },
+                { key: 'dateOpened', label: '建档日期', type: 'datetime-local', default: 'now' }
+              ]
+            },
+            {
+              title: '二、组织背景',
+              fields: [
+                { key: 'organizationalBackground', label: '组织历史及背景', type: 'textarea', max: 2000, placeholder: '组织起源、发展历程与背景', span: true },
+                { key: 'gangAffiliation', label: '组织关联体系', type: 'textarea', max: 500, placeholder: '上级组织、附属团体或联盟关系' },
+                { key: 'knownTerritory', label: '主要活动区域', type: 'text', max: 300, placeholder: '主要据点与活动范围' },
+                { key: 'structureLeadership', label: '组织架构及领导人员', type: 'textarea', max: 2000, placeholder: '层级结构、核心领导与分工' },
+                { key: 'associatedGangs', label: '关联组织', type: 'textarea', max: 500, placeholder: '合作或敌对组织' }
+              ]
+            },
+            {
+              title: '三、成员信息',
+              fields: [
+                { key: 'confirmedMembers', label: '已确认成员', type: 'textarea', max: 2000, placeholder: '姓名、绰号、职务与状态' },
+                { key: 'unverifiedAssociates', label: '待核实人员', type: 'textarea', max: 2000, placeholder: '尚未确认身份的可疑关联人员' },
+                { key: 'keyMemberProfiles', label: '核心成员档案', type: 'textarea', max: 2000, placeholder: '核心成员详细档案' },
+                { key: 'membershipAssociations', label: '成员关联记录', type: 'textarea', max: 2000, placeholder: '成员之间的关联、亲属或合作关系' }
+              ]
+            },
+            {
+              title: '四、犯罪活动记录',
+              fields: [
+                { key: 'suspectedActivities', label: '涉嫌犯罪类型', type: 'textarea', max: 1000, placeholder: '涉嫌的犯罪类型与依据' },
+                { key: 'confirmedActivities', label: '已确认犯罪活动', type: 'textarea', max: 1000, placeholder: '已确认的犯罪事实' },
+                { key: 'relatedCaseNumbers', label: '关联刑事案件', type: 'textarea', max: 500, placeholder: '关联档案编号，如 PD-00001' },
+                { key: 'weaponsNarcotics', label: '武器及毒品相关记录', type: 'textarea', max: 1000, placeholder: '涉案武器、毒品及来源' },
+                { key: 'violentIncidents', label: '暴力事件及帮派冲突', type: 'textarea', max: 1000, placeholder: '暴力事件与帮派冲突记录' }
+              ]
+            },
+            {
+              title: '五、证据及调查进展',
+              fields: [
+                { key: 'intelligenceSources', label: '情报来源', type: 'textarea', max: 1000, placeholder: '线人、监控、举报等情报来源' },
+                { key: 'evidenceDocuments', label: '证据及支持性文件', type: 'textarea', max: 1000, placeholder: '证据清单与支持文件' },
+                { key: 'witnessStatements', label: '证人陈述', type: 'textarea', max: 1000, placeholder: '证人身份与陈述要点' },
+                { key: 'preliminaryFindings', label: '初步调查结果', type: 'textarea', max: 2000, placeholder: '初步调查结论' },
+                { key: 'unverifiedInformation', label: '待核实信息', type: 'textarea', max: 1000, placeholder: '尚待核实的情报' },
+                { key: 'furtherActions', label: '后续调查计划', type: 'textarea', max: 2000, placeholder: '下一步侦查行动' }
+              ]
+            },
+            {
+              title: '六、警探评估及档案处理',
+              fields: [
+                { key: 'operationalStatus', label: '组织活动状态', type: 'select', optionsKey: 'operationalStatuses', placeholder: '请选择活动状态' },
+                { key: 'intelligenceReliability', label: '情报可信度', type: 'select', optionsKey: 'intelligenceReliabilities', placeholder: '请选择可信度' },
+                { key: 'detectiveAssessment', label: '负责警探评估意见', type: 'textarea', max: 2000, placeholder: '负责警探的评估意见', span: true },
+                { key: 'disposition', label: '档案处理意见', type: 'textarea', max: 500, placeholder: '档案处理建议' },
+                { key: 'supervisorReview', label: '主管审核', type: 'textarea', max: 500, placeholder: '主管审核意见' }
+              ]
+            },
+            {
+              title: '七、签署信息',
+              fields: [
+                { key: 'preparedBy', label: '报告编制人', type: 'display', auto: 'preparedBy' },
+                { key: 'preparedRank', label: '职级', type: 'display', auto: 'preparedRank' },
+                { key: 'supervisorSignature', label: '主管签署', type: 'officer', placeholder: '搜索并选择主管' },
+                { key: 'signatureDate', label: '签署日期', type: 'display', auto: 'signatureDate' }
+              ]
+            }
+          ]
+        }
+      };
+
+      var notice = document.getElementById('notice');
+      var formatSelect = document.getElementById('format-select');
+      var formContainer = document.getElementById('form-container');
+      var submitButton = document.getElementById('submit-btn');
+      var cancelButton = document.getElementById('cancel-edit-btn');
+      var formHint = document.getElementById('form-hint');
+      var searchInput = document.getElementById('case-search');
+      var statusFilter = document.getElementById('case-status-filter');
+      var caseList = document.getElementById('case-list');
+      var caseSummary = document.getElementById('case-summary');
+      var logoutButton = document.getElementById('logout-btn');
+
+      var options = {
+        types: [],
+        statuses: [],
+        operationalStatuses: [],
+        intelligenceReliabilities: []
+      };
+      var allCases = [];
+      var actor = null;
+      var activeFormat = 'case';
+      var editingId = null;
+      var formsBuilt = false;
+      var initialized = false;
+      var officers = [];
+      var officersRequested = false;
+      var officerControls = {};
+
+      function showNotice(message, type) {
+        notice.textContent = message;
+        notice.className = 'notice show' + (type ? ' ' + type : '');
+      }
+
+      function clearNotice() {
+        notice.className = 'notice';
+        notice.textContent = '';
+      }
+
+      function goLogin() {
+        window.location.replace('/');
+      }
+
+      function makeOption(value, label) {
+        var option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        return option;
+      }
+
+      function formatTime(value) {
+        if (!value) return '—';
+        var date = new Date(String(value).replace(' ', 'T'));
+        if (isNaN(date.getTime())) return String(value);
+        return date.toLocaleString('zh-CN', { hour12: false });
+      }
+
+      function toLocalInput(value) {
+        if (!value) return '';
+        var date = new Date(String(value).replace(' ', 'T'));
+        if (isNaN(date.getTime())) return String(value);
+        var pad = function (num) { return String(num).padStart(2, '0'); };
+        return (
+          date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
+          'T' + pad(date.getHours()) + ':' + pad(date.getMinutes())
+        );
+      }
+
+      function statusClass(status) {
+        if (status === '已结案') return 'closed';
+        if (status === '已归档') return 'archived';
+        return 'open';
+      }
+
+      function makeMeta(label, value) {
+        var span = document.createElement('span');
+        var key = document.createElement('b');
+        key.textContent = label + '：';
+        span.appendChild(key);
+        span.appendChild(document.createTextNode(value || '—'));
+        return span;
+      }
+
+      function countFields(schemaId) {
+        var total = 0;
+        SCHEMAS[schemaId].groups.forEach(function (group) {
+          total += group.fields.length;
+        });
+        return total;
+      }
+
+      function formElement(schemaId) {
+        return document.getElementById('form-' + schemaId);
+      }
+
+      function fieldInput(schemaId, key) {
+        var form = formElement(schemaId);
+        return form ? form.querySelector('[data-key="' + key + '"]') : null;
+      }
+
+      function autoText(auto, record) {
+        if (auto === 'caseNo') return record ? record.caseNo : '提交后自动生成';
+        if (auto === 'filedBy' || auto === 'preparedBy') {
+          if (record) {
+            return (record.createdByName || record.createdBy) + '（' + record.createdBy + '）';
+          }
+          return actor ? (actor.displayName || actor.username) + '（' + actor.username + '）' : '';
+        }
+        if (auto === 'preparedRank') {
+          if (record) return record.createdByRank || '—';
+          return actor ? actor.rank : '';
+        }
+        if (auto === 'filedAt' || auto === 'signatureDate') {
+          return formatTime(record ? record.createdAt : new Date().toISOString());
+        }
+        return '';
+      }
+
+      async function fetchOfficers(force) {
+        if (officers.length) return officers;
+        if (officersRequested && !force) return officers;
+        officersRequested = true;
+        try {
+          var response = await fetch('/api/personnel', {
+            headers: { Accept: 'application/json' },
+          });
+          if (response.status === 401) {
+            goLogin();
+            return officers;
+          }
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok || !data) return officers;
+          officers = (data.users || []).map(function (user) {
+            return {
+              value: String(user.username),
+              name: user.displayName || user.username,
+              rank: user.rank || '',
+              unit: user.unit || ''
+            };
+          });
+        } catch (error) {
+          officers = [];
+        }
+        return officers;
+      }
+
+      function officerLabel(officer) {
+        if (!officer) return '';
+        if (officer.legacy) return officer.name;
+        return officer.name + '（' + officer.value + '）';
+      }
+
+      function officerMeta(officer) {
+        if (!officer || officer.legacy) return '';
+        return [officer.rank, officer.unit].filter(Boolean).join(' · ');
+      }
+
+      function findOfficer(text) {
+        var raw = String(text || '').trim();
+        if (!raw) return null;
+        var index;
+        for (index = 0; index < officers.length; index += 1) {
+          var officer = officers[index];
+          if (officer.value === raw || officer.name === raw || officerLabel(officer) === raw) {
+            return officer;
+          }
+        }
+        var match = raw.match(/[（(]([^（）()]+)[）)]\s*$/);
+        if (match) {
+          var badge = match[1].trim();
+          for (index = 0; index < officers.length; index += 1) {
+            if (officers[index].value === badge) return officers[index];
+          }
+        }
+        // Keep the original text when no existing account matches, so legacy entries are not lost while editing
+        return { value: raw, name: raw, rank: '', unit: '', legacy: true };
+      }
+
+      function parseOfficerValues(value, multiple) {
+        if (!value) return [];
+        var parts = multiple ? String(value).split(/[、,，;；/|]+/) : [String(value)];
+        var result = [];
+        parts.forEach(function (part) {
+          var officer = findOfficer(part);
+          if (!officer) return;
+          var exists = result.some(function (item) { return item.value === officer.value; });
+          if (!exists) result.push(officer);
+        });
+        return result;
+      }
+
+      function closeOfficerMenus(except) {
+        Object.keys(officerControls).forEach(function (key) {
+          var control = officerControls[key];
+          if (control && control !== except) control.close();
+        });
+      }
+
+      function buildOfficerField(schemaId, field) {
+        var wrap = document.createElement('div');
+        wrap.className = 'field' + (field.span ? ' span-2' : '');
+
+        var label = document.createElement('label');
+        label.appendChild(document.createTextNode(field.label));
+        if (field.required) {
+          var req = document.createElement('span');
+          req.className = 'req';
+          req.textContent = '*';
+          label.appendChild(req);
+        }
+
+        var box = document.createElement('div');
+        box.className = 'officer-box';
+
+        var hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.id = 'f-' + schemaId + '-' + field.key;
+        hidden.dataset.key = field.key;
+
+        var display = document.createElement('div');
+        display.className = 'officer-display';
+        display.id = hidden.id + '-display';
+        display.tabIndex = 0;
+        display.setAttribute('role', 'button');
+        label.htmlFor = display.id;
+
+        var menu = document.createElement('div');
+        menu.className = 'officer-menu';
+        menu.hidden = true;
+
+        var search = document.createElement('input');
+        search.type = 'search';
+        search.className = 'officer-search';
+        search.placeholder = '搜索警员姓名或警号';
+
+        var list = document.createElement('div');
+        list.className = 'officer-list';
+        menu.appendChild(search);
+        menu.appendChild(list);
+
+        var selected = [];
+        var control = {
+          set: function (value) {
+            selected = parseOfficerValues(value, field.multiple);
+            renderDisplay();
+            hidden.value = selected.map(officerLabel).join('、');
+            closeMenu();
+          },
+          close: closeMenu
+        };
+        officerControls[schemaId + ':' + field.key] = control;
+
+        function renderDisplay() {
+          display.textContent = '';
+          if (!selected.length) {
+            var placeholder = document.createElement('span');
+            placeholder.className = 'placeholder';
+            placeholder.textContent = field.placeholder || '点击选择警员';
+            display.appendChild(placeholder);
+            return;
+          }
+          if (!field.multiple) {
+            var text = document.createElement('span');
+            text.textContent = officerLabel(selected[0]);
+            display.appendChild(text);
+            return;
+          }
+          selected.forEach(function (officer) {
+            var chip = document.createElement('span');
+            chip.className = 'officer-chip';
+            var chipText = document.createElement('span');
+            chipText.textContent = officerLabel(officer);
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = '×';
+            remove.setAttribute('aria-label', '移除' + officerLabel(officer));
+            remove.addEventListener('click', function (event) {
+              event.stopPropagation();
+              toggleOfficer(officer);
+            });
+            chip.appendChild(chipText);
+            chip.appendChild(remove);
+            display.appendChild(chip);
+          });
+        }
+
+        function syncValue() {
+          hidden.value = selected.map(officerLabel).join('、');
+        }
+
+        function toggleOfficer(officer) {
+          if (!field.multiple) {
+            selected = [officer];
+            syncValue();
+            renderDisplay();
+            closeMenu();
+            return;
+          }
+          var index = -1;
+          selected.forEach(function (item, position) {
+            if (item.value === officer.value) index = position;
+          });
+          if (index === -1) selected.push(officer);
+          else selected.splice(index, 1);
+          syncValue();
+          renderDisplay();
+          renderList();
+        }
+
+        function renderList() {
+          var keyword = search.value.trim().toLowerCase();
+          list.textContent = '';
+
+          if (!field.required || field.multiple) {
+            var clear = document.createElement('button');
+            clear.type = 'button';
+            clear.className = 'officer-option clear';
+            clear.textContent = field.multiple ? '清除全部选择' : '清除选择';
+            clear.addEventListener('click', function () {
+              selected = [];
+              syncValue();
+              renderDisplay();
+              if (field.multiple) renderList();
+              else closeMenu();
+            });
+            list.appendChild(clear);
+          }
+
+          var matches = officers.filter(function (officer) {
+            if (!keyword) return true;
+            var haystack = [officer.name, officer.value, officer.rank, officer.unit]
+              .join(' ')
+              .toLowerCase();
+            return haystack.indexOf(keyword) !== -1;
+          });
+
+          if (!matches.length) {
+            var empty = document.createElement('div');
+            empty.className = 'officer-empty';
+            empty.textContent = officers.length ? '未找到匹配的警员' : '暂无警员数据';
+            list.appendChild(empty);
+            return;
+          }
+
+          matches.forEach(function (officer) {
+            var isSelected = selected.some(function (item) {
+              return item.value === officer.value;
+            });
+            var option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'officer-option' + (isSelected ? ' selected' : '');
+
+            var name = document.createElement('span');
+            name.textContent = officerLabel(officer);
+            var meta = document.createElement('span');
+            meta.className = 'meta';
+            meta.textContent = isSelected ? '已选择' : officerMeta(officer);
+
+            option.appendChild(name);
+            option.appendChild(meta);
+            option.addEventListener('click', function () {
+              toggleOfficer(officer);
+            });
+            list.appendChild(option);
+          });
+        }
+
+        async function openMenu() {
+          closeOfficerMenus(control);
+          menu.hidden = false;
+          display.classList.add('open');
+          search.value = '';
+          if (!officers.length) await fetchOfficers(true);
+          renderList();
+          search.focus();
+        }
+
+        function closeMenu() {
+          menu.hidden = true;
+          display.classList.remove('open');
+        }
+
+        display.addEventListener('click', function (event) {
+          event.stopPropagation();
+          if (event.target.closest('.officer-chip')) return;
+          if (menu.hidden) openMenu();
+          else closeMenu();
+        });
+
+        display.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (menu.hidden) openMenu();
+            else closeMenu();
+          } else if (event.key === 'Escape') {
+            closeMenu();
+          }
+        });
+
+        search.addEventListener('input', renderList);
+        search.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            closeMenu();
+            display.focus();
+          } else if (event.key === 'Enter') {
+            event.preventDefault();
+            var first = list.querySelector('.officer-option:not(.clear)');
+            if (first) first.click();
+          }
+        });
+
+        menu.addEventListener('click', function (event) {
+          event.stopPropagation();
+        });
+
+        wrap.appendChild(label);
+        box.appendChild(hidden);
+        box.appendChild(display);
+        box.appendChild(menu);
+        wrap.appendChild(box);
+        return wrap;
+      }
+
+      function buildField(schemaId, field) {
+        if (field.type === 'officer') return buildOfficerField(schemaId, field);
+
+        var wrap = document.createElement('div');
+        wrap.className = 'field' + (field.span ? ' span-2' : '');
+
+        var label = document.createElement('label');
+        label.htmlFor = 'f-' + schemaId + '-' + field.key;
+        label.appendChild(document.createTextNode(field.label));
+        if (field.required) {
+          var req = document.createElement('span');
+          req.className = 'req';
+          req.textContent = '*';
+          label.appendChild(req);
+        }
+        wrap.appendChild(label);
+
+        var input;
+        if (field.type === 'textarea') {
+          input = document.createElement('textarea');
+          input.rows = 3;
+        } else if (field.type === 'select') {
+          input = document.createElement('select');
+          if (field.placeholder) {
+            input.appendChild(makeOption('', field.placeholder));
+          }
+          (options[field.optionsKey] || []).forEach(function (item) {
+            input.appendChild(makeOption(item, item));
+          });
+        } else if (field.type === 'datetime-local') {
+          input = document.createElement('input');
+          input.type = 'datetime-local';
+        } else {
+          input = document.createElement('input');
+          input.type = 'text';
+        }
+
+        input.id = 'f-' + schemaId + '-' + field.key;
+        input.dataset.key = field.key;
+        if (field.max) input.maxLength = field.max;
+        if (field.placeholder && field.type !== 'select') input.placeholder = field.placeholder;
+        if (field.type === 'display') input.readOnly = true;
+        if (field.default && field.type !== 'datetime-local' && field.type !== 'display') {
+          input.value = field.default;
+        }
+
+        wrap.appendChild(input);
+        return wrap;
+      }
+
+      function buildForms() {
+        Object.keys(SCHEMAS).forEach(function (schemaId) {
+          var schema = SCHEMAS[schemaId];
+          var form = document.createElement('form');
+          form.id = 'form-' + schemaId;
+          form.hidden = true;
+          form.setAttribute('novalidate', '');
+          form.addEventListener('submit', handleSubmit);
+
+          schema.groups.forEach(function (group) {
+            var heading = document.createElement('h3');
+            heading.className = 'form-group-title';
+            heading.textContent = group.title;
+            form.appendChild(heading);
+
+            var grid = document.createElement('div');
+            grid.className = 'form-grid';
+            group.fields.forEach(function (field) {
+              grid.appendChild(buildField(schemaId, field));
+            });
+            form.appendChild(grid);
+          });
+
+          formContainer.appendChild(form);
+        });
+        formsBuilt = true;
+      }
+
+      function resetForm(schemaId) {
+        var form = formElement(schemaId);
+        if (!form) return;
+        form.reset();
+        SCHEMAS[schemaId].groups.forEach(function (group) {
+          group.fields.forEach(function (field) {
+            if (field.type === 'officer') {
+              var control = officerControls[schemaId + ':' + field.key];
+              if (control) control.set('');
+              return;
+            }
+            var input = fieldInput(schemaId, field.key);
+            if (!input) return;
+            if (field.type === 'display') {
+              input.value = autoText(field.auto, null);
+            } else if (field.type === 'datetime-local' && field.default === 'now') {
+              input.value = toLocalInput(new Date().toISOString());
+            } else if (field.default) {
+              input.value = field.default;
+            }
+          });
+        });
+      }
+
+      function fillForm(schemaId, record) {
+        SCHEMAS[schemaId].groups.forEach(function (group) {
+          group.fields.forEach(function (field) {
+            if (field.type === 'officer') {
+              var control = officerControls[schemaId + ':' + field.key];
+              if (control) control.set(record[field.key] || '');
+              return;
+            }
+            var input = fieldInput(schemaId, field.key);
+            if (!input) return;
+            if (field.type === 'display') {
+              input.value = autoText(field.auto, record);
+            } else if (field.type === 'datetime-local') {
+              input.value = toLocalInput(record[field.key]);
+            } else {
+              input.value = record[field.key] || '';
+            }
+          });
+        });
+      }
+
+      function setActiveFormat(format) {
+        activeFormat = format;
+        formatSelect.value = format;
+        Object.keys(SCHEMAS).forEach(function (schemaId) {
+          var form = formElement(schemaId);
+          if (form) form.hidden = schemaId !== format;
+        });
+        submitButton.setAttribute('form', 'form-' + format);
+        submitButton.textContent = editingId ? '保存修改' : SCHEMAS[format].submitText;
+        formHint.textContent = SCHEMAS[format].name + ' · 共 ' + countFields(format) + ' 项';
+      }
+
+      function collectValues(schemaId) {
+        var values = {};
+        SCHEMAS[schemaId].groups.forEach(function (group) {
+          group.fields.forEach(function (field) {
+            if (field.type === 'display') return;
+            var input = fieldInput(schemaId, field.key);
+            values[field.key] = input ? input.value.trim() : '';
+          });
+        });
+        return values;
+      }
+
+      function validateValues(schemaId, values) {
+        var firstInvalid = null;
+        var message = null;
+        SCHEMAS[schemaId].groups.forEach(function (group) {
+          group.fields.forEach(function (field) {
+            if (!field.required || message) return;
+            if (!values[field.key]) {
+              message = field.requiredMessage || '请填写' + field.label;
+              firstInvalid = field.key;
+            }
+          });
+        });
+        return { message: message, key: firstInvalid };
+      }
+
+      function cardTitle(item) {
+        if (item.formType === 'gang') return item.gangName || '未命名组织';
+        return item.type ? item.type + '案件' : '案件';
+      }
+
+      function renderList() {
+        var keyword = searchInput.value.trim().toLowerCase();
+        var status = statusFilter.value;
+
+        var visible = allCases.filter(function (item) {
+          if (status && item.status !== status) return false;
+          if (!keyword) return true;
+          var haystack = Object.keys(item)
+            .filter(function (key) { return typeof item[key] === 'string'; })
+            .map(function (key) { return item[key]; })
+            .join(' ')
+            .toLowerCase();
+          return haystack.indexOf(keyword) !== -1;
+        });
+
+        caseList.textContent = '';
+        if (!visible.length) {
+          var empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = allCases.length ? '暂无符合条件的档案' : '暂未登记档案';
+          caseList.appendChild(empty);
+          return;
+        }
+
+        visible.forEach(function (item) {
+          caseList.appendChild(renderCard(item));
+        });
+      }
+
+      function detailValue(item, field) {
+        if (field.type === 'display') return autoText(field.auto, item);
+        if (field.type === 'datetime-local') return formatTime(item[field.key]);
+        return item[field.key] ? String(item[field.key]) : '—';
+      }
+
+      function renderCard(item) {
+        var schemaId = item.formType === 'gang' ? 'gang' : 'case';
+        var card = document.createElement('div');
+        card.className = 'case-card';
+
+        var head = document.createElement('div');
+        head.className = 'case-head';
+
+        var titleWrap = document.createElement('div');
+        titleWrap.className = 'case-title';
+        titleWrap.appendChild(document.createTextNode(cardTitle(item)));
+        var caseNo = document.createElement('span');
+        caseNo.className = 'case-no';
+        caseNo.textContent = item.caseNo;
+        titleWrap.appendChild(caseNo);
+
+        var right = document.createElement('div');
+        right.className = 'case-right';
+        var tag = document.createElement('span');
+        tag.className = 'form-tag';
+        tag.textContent = SCHEMAS[schemaId].name;
+        var status = document.createElement('span');
+        status.className = 'status ' + statusClass(item.status);
+        status.textContent = item.status;
+        var time = document.createElement('span');
+        time.className = 'case-time';
+        time.textContent = formatTime(item.createdAt);
+        right.appendChild(tag);
+        right.appendChild(status);
+        right.appendChild(time);
+
+        head.appendChild(titleWrap);
+        head.appendChild(right);
+        card.appendChild(head);
+
+        var meta = document.createElement('div');
+        meta.className = 'case-meta';
+        if (schemaId === 'gang') {
+          meta.appendChild(makeMeta('调查负责人', item.leadDetective));
+          meta.appendChild(makeMeta('所属部门', item.assignedDivision));
+          meta.appendChild(makeMeta('管辖区域', item.jurisdiction));
+          meta.appendChild(makeMeta('建档日期', formatTime(item.dateOpened)));
+        } else {
+          meta.appendChild(makeMeta('案发时间', formatTime(item.incidentAt)));
+          meta.appendChild(makeMeta('案发地点', item.location));
+          meta.appendChild(makeMeta('主办警员', item.lead));
+          meta.appendChild(makeMeta('归档警员', (item.createdByName || item.createdBy)));
+        }
+        card.appendChild(meta);
+
+        var brief = schemaId === 'gang' ? item.organizationalBackground : item.summary;
+        if (brief) {
+          var desc = document.createElement('p');
+          desc.className = 'case-desc clamp';
+          desc.textContent = brief;
+          card.appendChild(desc);
+        }
+
+        var detail = document.createElement('div');
+        detail.className = 'detail';
+        detail.hidden = true;
+        var detailGrid = document.createElement('div');
+        detailGrid.className = 'detail-grid';
+
+        SCHEMAS[schemaId].groups.forEach(function (group) {
+          var groupLabel = document.createElement('div');
+          groupLabel.className = 'detail-group';
+          groupLabel.textContent = group.title;
+          detailGrid.appendChild(groupLabel);
+
+          group.fields.forEach(function (field) {
+            var itemEl = document.createElement('div');
+            itemEl.className = 'detail-item' + (field.span || field.type === 'textarea' ? ' span-2' : '');
+
+            var labelEl = document.createElement('span');
+            labelEl.className = 'detail-label';
+            labelEl.textContent = field.label;
+
+            var valueEl = document.createElement('span');
+            valueEl.className = 'detail-value';
+            valueEl.textContent = detailValue(item, field);
+
+            itemEl.appendChild(labelEl);
+            itemEl.appendChild(valueEl);
+            detailGrid.appendChild(itemEl);
+          });
+        });
+        detail.appendChild(detailGrid);
+
+        var actions = document.createElement('div');
+        actions.className = 'case-actions';
+
+        var toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'toggle-btn';
+        toggle.textContent = '查看详情';
+        toggle.addEventListener('click', function () {
+          detail.hidden = !detail.hidden;
+          toggle.textContent = detail.hidden ? '查看详情' : '收起详情';
+        });
+        actions.appendChild(toggle);
+
+        var exportLink = document.createElement('a');
+        exportLink.className = 'toggle-btn download-btn';
+        exportLink.textContent = '导出 XLSX';
+        exportLink.href = '/api/cases/' + encodeURIComponent(item.id) + '/xlsx';
+        exportLink.setAttribute('download', '');
+        actions.appendChild(exportLink);
+
+        if (item.canEdit) {
+          var editButton = document.createElement('button');
+          editButton.type = 'button';
+          editButton.className = 'toggle-btn';
+          editButton.textContent = '编辑';
+          editButton.addEventListener('click', function () {
+            startEdit(item);
+          });
+          actions.appendChild(editButton);
+
+          var select = document.createElement('select');
+          select.className = 'status-select';
+          select.setAttribute('aria-label', '变更档案状态');
+          (options.statuses || []).forEach(function (option) {
+            select.appendChild(makeOption(option, option));
+          });
+          select.value = item.status;
+          select.addEventListener('change', function () {
+            changeStatus(item, select);
+          });
+          actions.appendChild(select);
+
+          var deleteButton = document.createElement('button');
+          deleteButton.type = 'button';
+          deleteButton.className = 'delete-btn';
+          deleteButton.textContent = '删除';
+          deleteButton.addEventListener('click', function () {
+            deleteCase(item);
+          });
+          actions.appendChild(deleteButton);
+        }
+
+        card.appendChild(actions);
+        card.appendChild(detail);
+        return card;
+      }
+
+      function startEdit(item) {
+        editingId = item.id;
+        var schemaId = item.formType === 'gang' ? 'gang' : 'case';
+        setActiveFormat(schemaId);
+        fillForm(schemaId, item);
+        cancelButton.hidden = false;
+        clearNotice();
+        showNotice('正在编辑 ' + item.caseNo + '，修改后点击“保存修改”。');
+        document.getElementById('form-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function cancelEdit(silent) {
+        editingId = null;
+        cancelButton.hidden = true;
+        resetForm(activeFormat);
+        setActiveFormat(activeFormat);
+        if (!silent) showNotice('已取消编辑');
+      }
+
+      async function handleSubmit(event) {
+        event.preventDefault();
+        if (!actor) return;
+
+        var schemaId = activeFormat;
+        var values = collectValues(schemaId);
+        var check = validateValues(schemaId, values);
+        if (check.message) {
+          showNotice(check.message, 'error');
+          var officerDisplay = document.getElementById(
+            'f-' + schemaId + '-' + check.key + '-display'
+          );
+          if (officerDisplay) officerDisplay.focus();
+          else {
+            var input = fieldInput(schemaId, check.key);
+            if (input) input.focus();
+          }
+          return;
+        }
+
+        var payload = Object.assign({ formType: schemaId }, values);
+        var isEditing = Boolean(editingId);
+        var url = '/api/cases' + (isEditing ? '/' + encodeURIComponent(editingId) : '');
+        var method = isEditing ? 'PUT' : 'POST';
+
+        clearNotice();
+        submitButton.disabled = true;
+        submitButton.textContent = isEditing ? '保存中…' : '提交中…';
+        try {
+          var response = await fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok) {
+            showNotice((data && data.error) || '提交失败', 'error');
+            return;
+          }
+
+          editingId = null;
+          cancelButton.hidden = true;
+          resetForm(schemaId);
+          setActiveFormat(schemaId);
+          showNotice(
+            (isEditing ? '档案已更新：' : '已提交，档案编号 ') + data.record.caseNo,
+            'success'
+          );
+          await loadCases();
+        } catch (error) {
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        } finally {
+          submitButton.textContent = editingId ? '保存修改' : SCHEMAS[activeFormat].submitText;
+          submitButton.disabled = false;
+        }
+      }
+
+      async function loadCases() {
+        try {
+          var response = await fetch('/api/cases', {
+            headers: { Accept: 'application/json' },
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok || !data) {
+            showNotice((data && data.error) || '加载档案失败', 'error');
+            return;
+          }
+
+          actor = data.actor;
+          document.getElementById('top-name').textContent =
+            actor.displayName || actor.username;
+          document.getElementById('top-meta').textContent =
+            actor.rank + ' · ' + actor.username;
+
+          options.types = data.types || [];
+          options.statuses = data.statuses || [];
+          options.operationalStatuses = data.operationalStatuses || [];
+          options.intelligenceReliabilities = data.intelligenceReliabilities || [];
+
+          if (!officers.length) await fetchOfficers();
+
+          if (!formsBuilt) {
+            buildForms();
+            fillStatusFilter();
+          } else {
+            refreshSelectOptions();
+          }
+
+          if (!initialized) {
+            setActiveFormat('case');
+            resetForm('case');
+            resetForm('gang');
+            initialized = true;
+          }
+
+          allCases = data.cases || [];
+          var openCount = allCases.filter(function (item) {
+            return item.status === '侦办中';
+          }).length;
+          caseSummary.textContent = '共 ' + allCases.length + ' 份 · 侦办中 ' + openCount + ' 份';
+          renderList();
+        } catch (error) {
+          caseList.textContent = '';
+          var failed = document.createElement('div');
+          failed.className = 'empty';
+          failed.textContent = '无法连接服务器，请刷新页面重试。';
+          caseList.appendChild(failed);
+        }
+      }
+
+      function fillStatusFilter() {
+        var current = statusFilter.value;
+        statusFilter.textContent = '';
+        statusFilter.appendChild(makeOption('', '全部状态'));
+        options.statuses.forEach(function (status) {
+          statusFilter.appendChild(makeOption(status, status));
+        });
+        if (current && options.statuses.includes(current)) statusFilter.value = current;
+      }
+
+      function refreshSelectOptions() {
+        Object.keys(SCHEMAS).forEach(function (schemaId) {
+          SCHEMAS[schemaId].groups.forEach(function (group) {
+            group.fields.forEach(function (field) {
+              if (field.type !== 'select') return;
+              var select = fieldInput(schemaId, field.key);
+              if (!select) return;
+              var current = select.value;
+              select.textContent = '';
+              if (field.placeholder) select.appendChild(makeOption('', field.placeholder));
+              (options[field.optionsKey] || []).forEach(function (item) {
+                select.appendChild(makeOption(item, item));
+              });
+              if (current) select.value = current;
+            });
+          });
+        });
+        fillStatusFilter();
+      }
+
+      async function changeStatus(item, select) {
+        clearNotice();
+        var next = select.value;
+        select.disabled = true;
+        try {
+          var response = await fetch('/api/cases/' + encodeURIComponent(item.id), {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ status: next }),
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok) {
+            select.value = item.status;
+            showNotice((data && data.error) || '状态更新失败', 'error');
+            return;
+          }
+          showNotice('档案 ' + item.caseNo + ' 状态已更新为' + next, 'success');
+          await loadCases();
+        } catch (error) {
+          select.value = item.status;
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        } finally {
+          select.disabled = false;
+        }
+      }
+
+      async function deleteCase(item) {
+        if (!window.confirm('确定删除档案“' + cardTitle(item) + '（' + item.caseNo + '）”吗？')) return;
+        clearNotice();
+        try {
+          var response = await fetch('/api/cases/' + encodeURIComponent(item.id), {
+            method: 'DELETE',
+            headers: { Accept: 'application/json' },
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok) {
+            showNotice((data && data.error) || '删除失败', 'error');
+            return;
+          }
+          showNotice('档案已删除', 'success');
+          await loadCases();
+        } catch (error) {
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        }
+      }
+
+      formatSelect.addEventListener('change', function () {
+        if (editingId) cancelEdit(true);
+        setActiveFormat(formatSelect.value);
+        clearNotice();
+      });
+
+      cancelButton.addEventListener('click', function () {
+        cancelEdit(false);
+      });
+
+      searchInput.addEventListener('input', renderList);
+      statusFilter.addEventListener('change', renderList);
+
+      logoutButton.addEventListener('click', async function () {
+        logoutButton.disabled = true;
+        try {
+          await fetch('/api/logout', { method: 'POST', headers: { Accept: 'application/json' } });
+        } catch (error) {
+          // Return to the login page even if the request fails
+        }
+        goLogin();
+      });
+
+      document.addEventListener('click', function () {
+        closeOfficerMenus();
+      });
+
+      loadCases();
+    })();
+  </script>
+</body>
+</html>

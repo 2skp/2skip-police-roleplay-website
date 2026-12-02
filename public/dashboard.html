@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#09090b" />
+  <title>LSPD 内部警务系统 · 工作台</title>
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --line: #1b1b1f;
+      --text: #f2f2f3;
+      --muted: #7c7c85;
+      --faint: #4a4a52;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px clamp(16px, 4vw, 32px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      user-select: none;
+    }
+
+    .brand span {
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 2px;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .user {
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    .user .name {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .user .meta {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .admin-link,
+    .logout {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .admin-link:hover,
+    .logout:hover:not(:disabled) { color: var(--text); }
+    .logout:disabled { opacity: 0.5; cursor: wait; }
+
+    main {
+      width: 100%;
+      max-width: 620px;
+      margin: 0 auto;
+      padding: clamp(44px, 8vw, 72px) 22px 48px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .sub {
+      margin: 9px 0 0;
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .info {
+      margin: 36px 0 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .row dt {
+      margin: 0;
+      font-size: 11.5px;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+
+    .row dd {
+      margin: 0;
+      font-size: 12.5px;
+      letter-spacing: 0.4px;
+      color: #d6d6db;
+      text-align: right;
+      word-break: break-all;
+    }
+
+    .section-title {
+      margin: 38px 0 0;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 2.5px;
+      color: var(--faint);
+    }
+
+    .modules {
+      margin: 6px 0 0;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--line);
+    }
+
+    .modules li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 12.5px;
+      color: #b4b4bb;
+    }
+
+    .modules li span:last-child {
+      font-size: 10.5px;
+      letter-spacing: 0.6px;
+      color: var(--faint);
+    }
+
+    .modules li a {
+      color: inherit;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    .modules li a:hover { color: #ffffff; }
+
+    .modules li.open span:last-child { color: #6fbf8b; }
+
+    .notice {
+      margin: 26px 0 0;
+      font-size: 11.5px;
+      line-height: 1.8;
+      color: var(--faint);
+    }
+
+    .page-foot {
+      padding: 0 22px 28px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--faint);
+    }
+
+    .loading {
+      padding: 110px 20px;
+      text-align: center;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 560px) {
+      .user { display: none; }
+      .brand span { letter-spacing: 1.4px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" />
+      <span>洛圣都警察局</span>
+    </div>
+    <div class="top-right">
+      <div class="user">
+        <span class="name" id="top-name">—</span>
+        <span class="meta" id="top-meta">—</span>
+      </div>
+      <a class="admin-link" id="admin-link" href="/admin">账号管理</a>
+      <button class="logout" id="logout-btn" type="button">退出登录</button>
+    </div>
+  </header>
+
+  <main id="main-content" hidden>
+    <h1 id="welcome-title">欢迎回来</h1>
+    <p class="sub">您已通过身份验证，当前登录 LSPD 内部警务系统。</p>
+
+    <dl class="info">
+      <div class="row">
+        <dt>警号</dt>
+        <dd id="info-username">—</dd>
+      </div>
+      <div class="row">
+        <dt>姓名</dt>
+        <dd id="info-name">—</dd>
+      </div>
+      <div class="row">
+        <dt>职级</dt>
+        <dd id="info-role">—</dd>
+      </div>
+      <div class="row">
+        <dt>所属部门</dt>
+        <dd id="info-unit">—</dd>
+      </div>
+      <div class="row">
+        <dt>状态</dt>
+        <dd>在线</dd>
+      </div>
+    </dl>
+
+    <h2 class="section-title">系统模块</h2>
+    <ul class="modules">
+      <li class="open"><a href="/personnel">人事调遣</a><span>已开放</span></li>
+      <li class="open"><a href="/cases">案件档案</a><span>已开放</span></li>
+      <li class="open"><a href="/discipline">内务处罚</a><span>已开放</span></li>
+    </ul>
+
+    <p class="notice">账号管理、人事调遣、案件档案、内务处罚模块已开放；所有访问均记录至审计日志。</p>
+  </main>
+
+  <div class="loading" id="loading">正在验证身份…</div>
+
+  <footer class="page-foot">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
+
+  <script>
+    (function () {
+      var loading = document.getElementById('loading');
+      var mainContent = document.getElementById('main-content');
+      var logoutButton = document.getElementById('logout-btn');
+
+      function toLogin() {
+        window.location.replace('/');
+      }
+
+      fetch('/api/me', { headers: { Accept: 'application/json' } })
+        .then(function (response) {
+          if (response.status === 401) {
+            toLogin();
+            return null;
+          }
+          return response.json();
+        })
+        .then(function (data) {
+          if (!data || !data.user) return;
+          var user = data.user;
+          document.title = 'LSPD 内部警务系统 · ' + (user.displayName || user.username);
+          document.getElementById('top-name').textContent = user.displayName || user.username;
+          document.getElementById('top-meta').textContent = user.rank + ' · ' + user.username;
+          document.getElementById('welcome-title').textContent = '欢迎回来，' + (user.displayName || user.username);
+          document.getElementById('info-username').textContent = user.username;
+          document.getElementById('info-name').textContent = user.displayName || user.username;
+          document.getElementById('info-role').textContent = user.rank;
+          document.getElementById('info-unit').textContent = user.unit || '待分配';
+          loading.hidden = true;
+          mainContent.hidden = false;
+        })
+        .catch(function () {
+          loading.textContent = '无法连接服务器，请刷新页面重试。';
+        });
+
+      logoutButton.addEventListener('click', async function () {
+        logoutButton.disabled = true;
+        logoutButton.textContent = '正在退出…';
+        try {
+          await fetch('/api/logout', {
+            method: 'POST',
+            headers: { Accept: 'application/json' },
+          });
+        } catch (error) {
+          // Return to the login page even if the request fails
+        }
+        toLogin();
+      });
+    })();
+  </script>
+</body>
+</html>

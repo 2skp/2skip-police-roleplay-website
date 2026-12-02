@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#09090b" />
+  <title>LSPD 内部警务系统 · 人事调遣</title>
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #101013;
+      --line: #1b1b1f;
+      --line-strong: #2a2a2f;
+      --text: #f2f2f3;
+      --muted: #7c7c85;
+      --faint: #4a4a52;
+      --danger: #e06c6c;
+      --success: #6fbf8b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px clamp(16px, 4vw, 32px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      user-select: none;
+      flex: none;
+    }
+
+    .brand .title {
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand .divider {
+      color: var(--faint);
+      font-size: 12px;
+      flex: none;
+    }
+
+    .brand .page {
+      font-size: 11.5px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex: none;
+    }
+
+    .user {
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    .user .name {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .user .meta {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .link-btn:hover { color: var(--text); }
+
+    main {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: clamp(36px, 6vw, 60px) 22px 56px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .sub {
+      margin: 9px 0 0;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .notice {
+      display: none;
+      margin: 22px 0 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .notice.show { display: block; }
+    .notice.error { color: var(--danger); border-color: #3a2527; }
+    .notice.success { color: var(--success); border-color: #22352a; }
+
+    .section {
+      margin-top: 40px;
+      border-top: 1px solid var(--line);
+      padding-top: 20px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      color: #b9b9c0;
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    .dispatch-grid {
+      display: grid;
+      grid-template-columns: minmax(150px, 1.2fr) minmax(120px, 0.9fr) minmax(160px, 1.4fr) auto;
+      gap: 14px;
+      align-items: end;
+    }
+
+    .dispatch-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: #8a8a92;
+    }
+
+    input,
+    select {
+      width: 100%;
+      height: 40px;
+      padding: 0 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input::placeholder { color: #4f4f57; }
+
+    input:focus,
+    select:focus { border-color: #55555e; }
+
+    select {
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, #77777f 50%),
+        linear-gradient(135deg, #77777f 50%, transparent 50%);
+      background-position: calc(100% - 16px) 17px, calc(100% - 11px) 17px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      padding-right: 30px;
+      cursor: pointer;
+    }
+
+    option {
+      background: #131316;
+      color: var(--text);
+    }
+
+    .officer-picker {
+      position: relative;
+      min-width: 0;
+    }
+
+    .officer-results {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 30;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 4px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: #131316;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .officer-option {
+      display: block;
+      width: 100%;
+      padding: 9px 10px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .officer-option:hover,
+    .officer-option:focus {
+      background: rgba(255, 255, 255, 0.06);
+      outline: none;
+    }
+
+    .officer-empty {
+      padding: 10px;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    input[readonly] {
+      color: #9a9aa2;
+      background: #0d0d10;
+      cursor: default;
+    }
+
+    .primary {
+      height: 40px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 7px;
+      background: #e8e8ea;
+      color: #0a0a0c;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .primary:hover:not(:disabled) { background: #ffffff; }
+    .primary:disabled { opacity: 0.45; cursor: wait; }
+
+    .list-head,
+    .roster-row {
+      display: grid;
+      grid-template-columns: 110px minmax(120px, 1fr) 230px 130px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .list-head {
+      padding: 0 0 10px;
+      font-size: 10.5px;
+      letter-spacing: 1.2px;
+      color: var(--faint);
+    }
+
+    .roster-row {
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: #b4b4bb;
+    }
+
+    .roster-row .badge {
+      letter-spacing: 0.6px;
+      color: #d6d6db;
+      word-break: break-all;
+    }
+
+    .roster-row .unit {
+      color: #c9a45c;
+      letter-spacing: 0.4px;
+    }
+
+    .roster-row a {
+      color: inherit;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    .roster-row a:hover { color: #ffffff; }
+
+    .tag {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 6px;
+      border: 1px solid #3b3320;
+      border-radius: 4px;
+      font-size: 9.5px;
+      color: #c9a45c;
+      letter-spacing: 0.4px;
+      vertical-align: middle;
+    }
+
+    .record-head,
+    .record-row {
+      display: grid;
+      grid-template-columns: 168px minmax(140px, 1fr) minmax(150px, 1.1fr) minmax(110px, 0.9fr) 100px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .record-head {
+      padding: 0 0 10px;
+      font-size: 10.5px;
+      letter-spacing: 1.2px;
+      color: var(--faint);
+    }
+
+    .record-row {
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: #b4b4bb;
+    }
+
+    .record-row .time {
+      color: var(--muted);
+      font-size: 11.5px;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .record-row .move {
+      letter-spacing: 0.4px;
+    }
+
+    .record-row .move em {
+      font-style: normal;
+      color: var(--faint);
+      padding: 0 5px;
+    }
+
+    .record-row .note {
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .record-row .actor {
+      color: var(--faint);
+      font-size: 11.5px;
+      text-align: right;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: minmax(180px, 260px) 1fr;
+      gap: 14px;
+      align-items: end;
+    }
+
+    .form-hint {
+      margin: 0;
+      padding-bottom: 12px;
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--faint);
+    }
+
+    .field label .req {
+      margin-left: 4px;
+      color: var(--danger);
+    }
+
+    .dynamic-fields {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .pdf-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: #b4b4bb;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .pdf-option input {
+      width: 13px;
+      height: 13px;
+      accent-color: #e8e8ec;
+      cursor: pointer;
+    }
+
+    .submission {
+      border-top: 1px solid var(--line);
+      padding: 16px 0;
+    }
+
+    .sub-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .sub-title {
+      font-size: 12.5px;
+      color: #d6d6db;
+      letter-spacing: 0.5px;
+    }
+
+    .sub-meta {
+      font-size: 11px;
+      color: var(--faint);
+      letter-spacing: 0.3px;
+      text-align: right;
+    }
+
+    .sub-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .delete-btn {
+      height: 26px;
+      padding: 0 10px;
+      border: 1px solid #3a2527;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--danger);
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .delete-btn:hover { border-color: #5a3336; color: #f08585; }
+
+    .sub-body {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px 18px;
+      margin-top: 12px;
+    }
+
+    .sub-label {
+      display: block;
+      font-size: 10.5px;
+      letter-spacing: 0.8px;
+      color: var(--faint);
+    }
+
+    .sub-value {
+      display: block;
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: #b4b4bb;
+      word-break: break-word;
+    }
+
+    .empty,
+    .loading {
+      padding: 30px 0;
+      text-align: center;
+      font-size: 12px;
+      color: var(--faint);
+    }
+
+    .page-foot {
+      padding: 0 22px 28px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--faint);
+    }
+
+    @media (max-width: 760px) {
+      .user { display: none; }
+      .brand .page,
+      .brand .divider { display: none; }
+      .dispatch-grid { grid-template-columns: 1fr; }
+      .primary { width: 100%; }
+      .list-head,
+      .record-head { display: none; }
+      .roster-row {
+        grid-template-columns: 1fr auto;
+        gap: 6px 14px;
+        padding: 15px 0;
+      }
+      .roster-row .badge { grid-column: 1; grid-row: 1; }
+      .roster-row .name { grid-column: 2; grid-row: 1; text-align: right; }
+      .roster-row .rank { grid-column: 1; grid-row: 2; color: var(--muted); }
+      .roster-row .unit { grid-column: 2; grid-row: 2; text-align: right; }
+      .record-row {
+        grid-template-columns: 1fr;
+        gap: 5px;
+        padding: 15px 0;
+      }
+      .record-row .time { white-space: normal; }
+      .record-row .actor { text-align: left; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-hint { padding: 0; }
+      .dynamic-fields { grid-template-columns: 1fr; }
+      .sub-head { flex-direction: column; gap: 4px; }
+      .sub-right { justify-content: flex-start; }
+      .sub-meta { text-align: left; }
+      .sub-body { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" />
+      <span class="title">洛圣都警察局</span>
+      <span class="divider">/</span>
+      <span class="page">人事调遣</span>
+    </div>
+    <div class="top-right">
+      <div class="user">
+        <span class="name" id="top-name">—</span>
+        <span class="meta" id="top-meta">—</span>
+      </div>
+      <a class="link-btn" href="/dashboard">返回工作台</a>
+      <button class="link-btn" id="logout-btn" type="button">退出登录</button>
+    </div>
+  </header>
+
+  <main>
+    <h1>人事调遣</h1>
+    <p class="sub">查看全局警员编制与调遣记录，警督及以上警官可在下方发起部门调遣，也可填写晋升表单；所有操作均记录至审计日志。</p>
+
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+    <section class="section" id="dispatch-section" hidden>
+      <div class="section-head">
+        <h2>发起调遣</h2>
+        <p>警督及以上可执行，仅可调遣职级低于自己的警员</p>
+      </div>
+
+      <form class="dispatch-grid" id="dispatch-form" novalidate>
+        <div class="field">
+          <label for="dispatch-search">调遣对象</label>
+          <div class="officer-picker">
+            <input id="dispatch-search" type="text" placeholder="搜索警员姓名或警号" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" />
+            <div class="officer-results" id="dispatch-results" hidden></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="dispatch-unit">目标部门</label>
+          <select id="dispatch-unit" required></select>
+        </div>
+        <div class="field">
+          <label for="dispatch-note">调遣说明</label>
+          <input id="dispatch-note" type="text" maxlength="200" placeholder="选填，例如：岗位轮换" autocomplete="off" />
+        </div>
+        <div class="dispatch-actions">
+          <label class="pdf-option">
+            <input type="checkbox" id="dispatch-pdf" />
+            <span>同时输出 PDF</span>
+          </label>
+          <button class="primary" id="dispatch-btn" type="submit">执行调遣</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>警员编制</h2>
+        <p id="roster-summary">—</p>
+      </div>
+
+      <div class="list-head">
+        <span>警号</span>
+        <span>姓名</span>
+        <span>职级</span>
+        <span>所属部门</span>
+      </div>
+
+      <div id="roster-list">
+        <div class="loading">正在加载编制…</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>调遣记录</h2>
+        <p>最近 300 条</p>
+      </div>
+
+      <div class="record-head">
+        <span>时间</span>
+        <span>警员</span>
+        <span>调遣</span>
+        <span>说明</span>
+        <span>操作人</span>
+      </div>
+
+      <div id="record-list">
+        <div class="loading">正在加载记录…</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>创建表单</h2>
+        <p>仅警督及以上可填写</p>
+      </div>
+
+      <p class="form-hint" id="form-locked" hidden>仅警督及以上职位可填写晋升表单。</p>
+
+      <form id="form-builder" novalidate hidden>
+        <div class="form-grid">
+          <div class="field">
+            <label for="template-select">表单格式</label>
+            <select id="template-select"></select>
+          </div>
+          <p class="form-hint" id="template-hint">—</p>
+        </div>
+
+        <div class="dynamic-fields" id="dynamic-fields"></div>
+
+        <div class="form-actions">
+          <label class="pdf-option">
+            <input type="checkbox" id="form-pdf" />
+            <span>同时输出 PDF 报告</span>
+          </label>
+          <button class="primary" id="form-submit-btn" type="submit">提交表单</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>表单记录</h2>
+        <p id="submission-summary">—</p>
+      </div>
+
+      <div id="submission-list">
+        <div class="loading">正在加载表单记录…</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-foot">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
+
+  <script>
+    (function () {
+      var notice = document.getElementById('notice');
+      var dispatchSection = document.getElementById('dispatch-section');
+      var dispatchForm = document.getElementById('dispatch-form');
+      var dispatchButton = document.getElementById('dispatch-btn');
+      var dispatchSearch = document.getElementById('dispatch-search');
+      var dispatchResults = document.getElementById('dispatch-results');
+      var dispatchUnit = document.getElementById('dispatch-unit');
+      var dispatchNote = document.getElementById('dispatch-note');
+      var dispatchPdfOption = document.getElementById('dispatch-pdf');
+      var rosterList = document.getElementById('roster-list');
+      var recordList = document.getElementById('record-list');
+      var rosterSummary = document.getElementById('roster-summary');
+      var templateSelect = document.getElementById('template-select');
+      var templateHint = document.getElementById('template-hint');
+      var dynamicFields = document.getElementById('dynamic-fields');
+      var formBuilder = document.getElementById('form-builder');
+      var formLocked = document.getElementById('form-locked');
+      var formSubmitButton = document.getElementById('form-submit-btn');
+      var formPdfOption = document.getElementById('form-pdf');
+      var submissionList = document.getElementById('submission-list');
+      var submissionSummary = document.getElementById('submission-summary');
+      var templates = [];
+      var canSubmitForms = false;
+      var officerList = [];
+      var selectedDispatchUser = '';
+      var logoutButton = document.getElementById('logout-btn');
+
+      function showNotice(message, type) {
+        notice.textContent = message;
+        notice.className = 'notice show' + (type ? ' ' + type : '');
+      }
+
+      function clearNotice() {
+        notice.className = 'notice';
+        notice.textContent = '';
+      }
+
+      function goLogin() {
+        window.location.replace('/');
+      }
+
+      function makeOption(value, label) {
+        var option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        return option;
+      }
+
+      function makeCell(className, text) {
+        var cell = document.createElement('div');
+        cell.className = className;
+        cell.textContent = text;
+        return cell;
+      }
+
+      function formatTime(iso) {
+        var date = new Date(iso);
+        if (isNaN(date.getTime())) return iso || '—';
+        return date.toLocaleString('zh-CN', { hour12: false });
+      }
+
+      function getPromotableOfficers() {
+        return officerList.filter(function (user) {
+          return user.canDispatch && user.role !== 'admin';
+        });
+      }
+
+      function matchesOfficer(user, query) {
+        var keyword = String(query || '').trim().toLowerCase();
+        if (!keyword) return true;
+        var name = String(user.displayName || '').toLowerCase();
+        var badge = String(user.username || '').toLowerCase();
+        return name.indexOf(keyword) !== -1 || badge.indexOf(keyword) !== -1;
+      }
+
+      function fillPromotionOfficer(user) {
+        var nameInput = document.getElementById('field-name');
+        var rankInput = document.getElementById('field-currentRank');
+        if (nameInput) nameInput.value = user ? user.displayName || user.username : '';
+        if (rankInput) rankInput.value = user ? user.rank : '';
+      }
+
+      function createOfficerPicker(config) {
+        var searchInput = config.searchInput;
+        var hiddenInput = config.hiddenInput || null;
+        var results = config.results;
+        var getCandidates = config.getCandidates;
+        var onSelect = config.onSelect || function () {};
+
+        function close() {
+          results.hidden = true;
+          results.textContent = '';
+          searchInput.setAttribute('aria-expanded', 'false');
+        }
+
+        function choose(user) {
+          if (hiddenInput) hiddenInput.value = user.username;
+          searchInput.value =
+            (user.displayName || user.username) + '（' + user.username + '）';
+          close();
+          onSelect(user);
+        }
+
+        function open(query) {
+          var candidates = getCandidates();
+          var matches = candidates
+            .filter(function (user) {
+              return matchesOfficer(user, query);
+            })
+            .slice(0, 8);
+
+          results.textContent = '';
+          if (!matches.length) {
+            var empty = document.createElement('div');
+            empty.className = 'officer-empty';
+            empty.textContent = candidates.length ? '未找到匹配的警员' : '暂无可选警员';
+            results.appendChild(empty);
+          } else {
+            matches.forEach(function (user) {
+              var option = document.createElement('button');
+              option.type = 'button';
+              option.className = 'officer-option';
+              option.textContent =
+                user.username +
+                ' · ' +
+                (user.displayName || user.username) +
+                '（' +
+                user.rank +
+                ' · ' +
+                user.unit +
+                '）';
+              option.addEventListener('mousedown', function (event) {
+                event.preventDefault();
+                choose(user);
+              });
+              results.appendChild(option);
+            });
+          }
+          results.hidden = false;
+          searchInput.setAttribute('aria-expanded', 'true');
+        }
+
+        searchInput.addEventListener('focus', function () {
+          open(searchInput.value);
+        });
+        searchInput.addEventListener('input', function () {
+          if (hiddenInput) hiddenInput.value = '';
+          onSelect(null);
+          open(searchInput.value);
+        });
+        searchInput.addEventListener('blur', function () {
+          window.setTimeout(close, 120);
+        });
+        searchInput.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') {
+            close();
+            return;
+          }
+          if (event.key === 'Enter' && !results.hidden) {
+            var first = results.querySelector('.officer-option');
+            if (first) {
+              event.preventDefault();
+              first.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            }
+          }
+        });
+
+        return {
+          reset: function () {
+            if (hiddenInput) hiddenInput.value = '';
+            searchInput.value = '';
+            close();
+            onSelect(null);
+          },
+        };
+      }
+
+      var dispatchPicker = createOfficerPicker({
+        searchInput: dispatchSearch,
+        results: dispatchResults,
+        getCandidates: getPromotableOfficers,
+        onSelect: function (user) {
+          selectedDispatchUser = user ? user.username : '';
+        },
+      });
+
+      function renderRoster(users, actor) {
+        rosterList.textContent = '';
+        if (!users.length) {
+          var empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = '暂无警员';
+          rosterList.appendChild(empty);
+          return;
+        }
+        var canViewOthers = Boolean(actor && actor.canViewOthers);
+        var selfBadge = actor ? actor.username : '';
+        users.forEach(function (user) {
+          var row = document.createElement('div');
+          row.className = 'roster-row';
+
+          var canViewDetail = canViewOthers || user.username === selfBadge;
+          var href = '/officer?badge=' + encodeURIComponent(user.username);
+
+          var badge = document.createElement(canViewDetail ? 'a' : 'div');
+          badge.className = 'badge';
+          badge.textContent = user.username;
+          if (canViewDetail) badge.href = href;
+
+          var name = document.createElement(canViewDetail ? 'a' : 'div');
+          name.className = 'name';
+          name.textContent = user.displayName || user.username;
+          if (canViewDetail) name.href = href;
+          if (user.isSystemAdmin) {
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = '管理员';
+            name.appendChild(tag);
+          }
+
+          row.appendChild(badge);
+          row.appendChild(name);
+          row.appendChild(makeCell('rank', user.rank));
+          row.appendChild(makeCell('unit', user.unit));
+          rosterList.appendChild(row);
+        });
+      }
+
+      function renderRecords(records) {
+        recordList.textContent = '';
+        if (!records.length) {
+          var empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = '暂无调遣记录';
+          recordList.appendChild(empty);
+          return;
+        }
+        records.forEach(function (record) {
+          var row = document.createElement('div');
+          row.className = 'record-row';
+
+          row.appendChild(makeCell('time', formatTime(record.createdAt)));
+          row.appendChild(
+            makeCell(
+              'person',
+              (record.displayName || record.username) + ' · ' + record.username
+            )
+          );
+
+          var move = document.createElement('div');
+          move.className = 'move';
+          move.appendChild(document.createTextNode(record.from || '待分配'));
+          var arrow = document.createElement('em');
+          arrow.textContent = '→';
+          move.appendChild(arrow);
+          move.appendChild(document.createTextNode(record.to || '—'));
+          row.appendChild(move);
+
+          row.appendChild(makeCell('note', record.note || '—'));
+          row.appendChild(makeCell('actor', record.actor + ' · ' + (record.actorRank || '')));
+          recordList.appendChild(row);
+        });
+      }
+
+      function fillDispatchForm(data) {
+        officerList = data.users || [];
+        var candidates = getPromotableOfficers();
+
+        dispatchUnit.textContent = '';
+        dispatchUnit.appendChild(makeOption('', '请选择目标部门'));
+        data.units.forEach(function (unit) {
+          dispatchUnit.appendChild(makeOption(unit, unit));
+        });
+
+        var canDispatch = Boolean(data.actor && data.actor.canDispatch) && candidates.length > 0;
+        dispatchSection.hidden = !Boolean(data.actor && data.actor.canDispatch);
+        dispatchButton.disabled = !canDispatch;
+        dispatchSearch.disabled = !canDispatch;
+        dispatchUnit.disabled = !canDispatch;
+        dispatchNote.disabled = !canDispatch;
+        if (dispatchPdfOption) dispatchPdfOption.disabled = !canDispatch;
+        dispatchSearch.placeholder = candidates.length
+          ? '搜索警员姓名或警号'
+          : '暂无可调遣的警员';
+        dispatchPicker.reset();
+      }
+
+      async function loadData() {
+        try {
+          var response = await fetch('/api/personnel', {
+            headers: { Accept: 'application/json' },
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok || !data) {
+            showNotice((data && data.error) || '加载人事数据失败', 'error');
+            return;
+          }
+
+          document.getElementById('top-name').textContent =
+            data.actor.displayName || data.actor.username;
+          document.getElementById('top-meta').textContent =
+            data.actor.rank + ' · ' + data.actor.username;
+          rosterSummary.textContent = '共 ' + data.users.length + ' 名警员';
+          fillDispatchForm(data);
+          renderRoster(data.users, data.actor);
+          renderRecords(data.records || []);
+        } catch (error) {
+          rosterList.textContent = '';
+          var failed = document.createElement('div');
+          failed.className = 'empty';
+          failed.textContent = '无法连接服务器，请刷新页面重试。';
+          rosterList.appendChild(failed);
+          recordList.textContent = '';
+          recordList.appendChild(failed.cloneNode(true));
+        }
+      }
+
+      dispatchForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        clearNotice();
+
+        var username = selectedDispatchUser;
+        var unit = dispatchUnit.value;
+        var note = dispatchNote.value.trim();
+        var wantPdf = Boolean(dispatchPdfOption && dispatchPdfOption.checked);
+
+        if (!username) return showNotice('请搜索并选择调遣对象', 'error');
+        if (!unit) return showNotice('请选择目标部门', 'error');
+
+        dispatchButton.disabled = true;
+        dispatchButton.textContent = '调遣中…';
+        try {
+          var response = await fetch('/api/personnel/transfer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ username: username, unit: unit, note: note }),
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok) {
+            showNotice((data && data.error) || '调遣失败', 'error');
+            return;
+          }
+
+          dispatchForm.reset();
+          dispatchPicker.reset();
+          showNotice(
+            '已将 ' + data.user.username + ' 调遣至 ' + data.user.unit,
+            'success'
+          );
+          if (wantPdf && data.record) {
+            var downloadLink = document.createElement('a');
+            downloadLink.href =
+              '/api/personnel/transfers/' +
+              encodeURIComponent(data.record.id) +
+              '/pdf';
+            downloadLink.download = '';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            downloadLink.remove();
+          }
+          await loadData();
+        } catch (error) {
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        } finally {
+          dispatchButton.textContent = '执行调遣';
+          dispatchButton.disabled = false;
+        }
+      });
+
+      function getTemplate(id) {
+        for (var i = 0; i < templates.length; i += 1) {
+          if (templates[i].id === id) return templates[i];
+        }
+        return null;
+      }
+
+      function renderTemplateSelect() {
+        templateSelect.textContent = '';
+        if (!templates.length) {
+          templateSelect.appendChild(makeOption('', '暂无可用表单格式'));
+          templateSelect.disabled = true;
+          formSubmitButton.disabled = true;
+          dynamicFields.textContent = '';
+          templateHint.textContent = '—';
+          return;
+        }
+        templates.forEach(function (template) {
+          templateSelect.appendChild(makeOption(template.id, template.name));
+        });
+        templateSelect.disabled = !canSubmitForms;
+        formSubmitButton.disabled = !canSubmitForms;
+        if (canSubmitForms) renderFormFields(templates[0]);
+      }
+
+      function renderFormFields(template) {
+        dynamicFields.textContent = '';
+        if (!template) {
+          templateHint.textContent = '—';
+          return;
+        }
+        templateHint.textContent = template.description || '—';
+
+        template.fields.forEach(function (field) {
+          var wrap = document.createElement('div');
+          wrap.className = 'field';
+
+          var label = document.createElement('label');
+          label.htmlFor =
+            field.type === 'officer'
+              ? 'field-' + field.key + '-search'
+              : 'field-' + field.key;
+          label.appendChild(document.createTextNode(field.label));
+          if (field.required) {
+            var req = document.createElement('span');
+            req.className = 'req';
+            req.textContent = '*';
+            label.appendChild(req);
+          }
+          wrap.appendChild(label);
+
+          if (field.type === 'officer') {
+            var picker = document.createElement('div');
+            picker.className = 'officer-picker';
+
+            var hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.id = 'field-' + field.key;
+            hiddenInput.name = field.key;
+
+            var searchInput = document.createElement('input');
+            searchInput.type = 'text';
+            searchInput.id = 'field-' + field.key + '-search';
+            searchInput.placeholder = field.placeholder || '搜索警员姓名或警号';
+            searchInput.autocomplete = 'off';
+            searchInput.setAttribute('role', 'combobox');
+            searchInput.setAttribute('aria-expanded', 'false');
+            searchInput.setAttribute('aria-autocomplete', 'list');
+
+            var results = document.createElement('div');
+            results.className = 'officer-results';
+            results.id = 'field-' + field.key + '-results';
+            results.hidden = true;
+
+            picker.appendChild(hiddenInput);
+            picker.appendChild(searchInput);
+            picker.appendChild(results);
+            wrap.appendChild(picker);
+            dynamicFields.appendChild(wrap);
+
+            createOfficerPicker({
+              searchInput: searchInput,
+              hiddenInput: hiddenInput,
+              results: results,
+              getCandidates: getPromotableOfficers,
+              onSelect: fillPromotionOfficer,
+            });
+            return;
+          }
+
+          var control;
+          if (field.type === 'select') {
+            control = document.createElement('select');
+            control.appendChild(makeOption('', '请选择' + field.label));
+            (field.options || []).forEach(function (option) {
+              control.appendChild(makeOption(option, option));
+            });
+          } else {
+            control = document.createElement('input');
+            control.type = field.type === 'tel' ? 'tel' : 'text';
+            control.placeholder = field.placeholder || '';
+            if (field.maxLength) control.maxLength = field.maxLength;
+          }
+          control.id = 'field-' + field.key;
+          control.name = field.key;
+          if (field.readonly) {
+            control.readOnly = true;
+            control.tabIndex = -1;
+          }
+          control.required = Boolean(field.required);
+          wrap.appendChild(control);
+          dynamicFields.appendChild(wrap);
+        });
+      }
+
+      function renderSubmissions(submissions, viewAll) {
+        submissionList.textContent = '';
+        if (!submissions.length) {
+          var empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = '暂无表单记录';
+          submissionList.appendChild(empty);
+          return;
+        }
+
+        submissions.forEach(function (submission) {
+          var card = document.createElement('div');
+          card.className = 'submission';
+
+          var head = document.createElement('div');
+          head.className = 'sub-head';
+
+          var title = document.createElement('div');
+          title.className = 'sub-title';
+          title.textContent = submission.templateName;
+
+          var meta = document.createElement('div');
+          meta.className = 'sub-meta';
+          var metaParts = [formatTime(submission.createdAt)];
+          if (viewAll) {
+            metaParts.push(
+              '提交人：' +
+                (submission.submittedByName || submission.submittedBy) +
+                '（' +
+                submission.submittedBy +
+                '）'
+            );
+          }
+          meta.textContent = metaParts.join(' · ');
+
+          var right = document.createElement('div');
+          right.className = 'sub-right';
+          right.appendChild(meta);
+
+          if (submission.canDelete) {
+            var deleteButton = document.createElement('button');
+            deleteButton.type = 'button';
+            deleteButton.className = 'delete-btn';
+            deleteButton.textContent = '删除';
+            deleteButton.addEventListener('click', function () {
+              deleteSubmission(submission);
+            });
+            right.appendChild(deleteButton);
+          }
+
+          head.appendChild(title);
+          head.appendChild(right);
+          card.appendChild(head);
+
+          var body = document.createElement('div');
+          body.className = 'sub-body';
+          var template = getTemplate(submission.templateId);
+          var fields = template
+            ? template.fields
+            : Object.keys(submission.data || {}).map(function (key) {
+                return { key: key, label: key };
+              });
+
+          fields.forEach(function (field) {
+            var item = document.createElement('div');
+            item.className = 'sub-item';
+
+            var label = document.createElement('span');
+            label.className = 'sub-label';
+            label.textContent = field.label;
+
+            var value = document.createElement('span');
+            value.className = 'sub-value';
+            value.textContent =
+              submission.data && submission.data[field.key]
+                ? submission.data[field.key]
+                : '—';
+
+            item.appendChild(label);
+            item.appendChild(value);
+            body.appendChild(item);
+          });
+
+          card.appendChild(body);
+          submissionList.appendChild(card);
+        });
+      }
+
+      async function deleteSubmission(submission) {
+        if (!window.confirm('确定删除这条“' + submission.templateName + '”记录吗？')) return;
+        clearNotice();
+        try {
+          var response = await fetch('/api/forms/' + encodeURIComponent(submission.id), {
+            method: 'DELETE',
+            headers: { Accept: 'application/json' },
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok) {
+            showNotice((data && data.error) || '删除失败', 'error');
+            return;
+          }
+          showNotice('表单记录已删除', 'success');
+          await loadForms();
+        } catch (error) {
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        }
+      }
+
+      async function loadForms() {
+        try {
+          var response = await fetch('/api/forms', {
+            headers: { Accept: 'application/json' },
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok || !data) {
+            showNotice((data && data.error) || '加载表单数据失败', 'error');
+            return;
+          }
+
+          canSubmitForms = Boolean(data.canSubmit);
+          formBuilder.hidden = !canSubmitForms;
+          formLocked.hidden = canSubmitForms;
+          formSubmitButton.disabled = !canSubmitForms;
+
+          if (!templates.length) {
+            templates = data.templates || [];
+            renderTemplateSelect();
+          }
+          submissionSummary.textContent = data.viewAll
+            ? '全部记录 · 共 ' + data.submissions.length + ' 条'
+            : '我的记录 · 共 ' + data.submissions.length + ' 条';
+          renderSubmissions(data.submissions || [], data.viewAll);
+        } catch (error) {
+          submissionList.textContent = '';
+          var failed = document.createElement('div');
+          failed.className = 'empty';
+          failed.textContent = '无法连接服务器，请刷新页面重试。';
+          submissionList.appendChild(failed);
+        }
+      }
+
+      templateSelect.addEventListener('change', function () {
+        var template = getTemplate(templateSelect.value);
+        if (template) renderFormFields(template);
+      });
+
+      formBuilder.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        clearNotice();
+
+        var template = getTemplate(templateSelect.value);
+        if (!template) return showNotice('请选择表单格式', 'error');
+
+        var values = {};
+        for (var i = 0; i < template.fields.length; i += 1) {
+          var field = template.fields[i];
+          var control = document.getElementById('field-' + field.key);
+          var value = control ? control.value.trim() : '';
+          if (field.required && !value) {
+            showNotice(
+              field.type === 'officer'
+                ? '请搜索并选择' + field.label
+                : '请填写' + field.label,
+              'error'
+            );
+            var focusTarget =
+              field.type === 'officer'
+                ? document.getElementById('field-' + field.key + '-search')
+                : control;
+            if (focusTarget) focusTarget.focus();
+            return;
+          }
+          values[field.key] = value;
+        }
+
+        formSubmitButton.disabled = true;
+        formSubmitButton.textContent = '提交中…';
+        try {
+          var response = await fetch('/api/forms', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ templateId: template.id, data: values }),
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok) {
+            showNotice((data && data.error) || '提交失败', 'error');
+            return;
+          }
+
+          var wantPdf = Boolean(formPdfOption && formPdfOption.checked);
+          renderFormFields(template);
+          if (formPdfOption) formPdfOption.checked = false;
+          var successMessage = template.name + '已提交';
+          if (data.user) {
+            successMessage +=
+              '，' + data.user.displayName + ' 职级已更新为 ' + data.user.rank;
+          }
+          showNotice(successMessage, 'success');
+          if (wantPdf && data.submission) {
+            var downloadLink = document.createElement('a');
+            downloadLink.href =
+              '/api/forms/' + encodeURIComponent(data.submission.id) + '/pdf';
+            downloadLink.download = '';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            downloadLink.remove();
+          }
+          await loadForms();
+          if (data.user) await loadData();
+        } catch (error) {
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        } finally {
+          formSubmitButton.textContent = '提交表单';
+          formSubmitButton.disabled = false;
+        }
+      });
+
+      logoutButton.addEventListener('click', async function () {
+        logoutButton.disabled = true;
+        try {
+          await fetch('/api/logout', { method: 'POST', headers: { Accept: 'application/json' } });
+        } catch (error) {
+          // Return to the login page even if the request fails
+        }
+        goLogin();
+      });
+
+      loadData();
+      loadForms();
+    })();
+  </script>
+</body>
+</html>

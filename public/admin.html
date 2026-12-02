@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#09090b" />
+  <title>LSPD 内部警务系统 · 账号管理</title>
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #101013;
+      --line: #1b1b1f;
+      --line-strong: #2a2a2f;
+      --text: #f2f2f3;
+      --muted: #7c7c85;
+      --faint: #4a4a52;
+      --danger: #e06c6c;
+      --success: #6fbf8b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px clamp(16px, 4vw, 32px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      user-select: none;
+      flex: none;
+    }
+
+    .brand .title {
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand .divider {
+      color: var(--faint);
+      font-size: 12px;
+      flex: none;
+    }
+
+    .brand .page {
+      font-size: 11.5px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex: none;
+    }
+
+    .user {
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    .user .name {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .user .meta {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .link-btn:hover { color: var(--text); }
+
+    main {
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: clamp(36px, 6vw, 60px) 22px 56px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .sub {
+      margin: 9px 0 0;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .notice {
+      display: none;
+      margin: 22px 0 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .notice.show { display: block; }
+    .notice.error { color: var(--danger); border-color: #3a2527; }
+    .notice.success { color: var(--success); border-color: #22352a; }
+
+    .section {
+      margin-top: 40px;
+      border-top: 1px solid var(--line);
+      padding-top: 20px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      color: #b9b9c0;
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    .create-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .field-wide { grid-column: 1 / -1; }
+
+    .field label {
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: #8a8a92;
+    }
+
+    input,
+    select {
+      width: 100%;
+      height: 40px;
+      padding: 0 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input::placeholder { color: #4f4f57; }
+
+    input:focus,
+    select:focus { border-color: #55555e; }
+
+    select {
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, #77777f 50%),
+        linear-gradient(135deg, #77777f 50%, transparent 50%);
+      background-position: calc(100% - 16px) 17px, calc(100% - 11px) 17px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      padding-right: 30px;
+      cursor: pointer;
+    }
+
+    select:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    option {
+      background: #131316;
+      color: var(--text);
+    }
+
+    .create-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 4px;
+    }
+
+    .primary {
+      height: 40px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 7px;
+      background: #e8e8ea;
+      color: #0a0a0c;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .primary:hover:not(:disabled) { background: #ffffff; }
+    .primary:disabled { opacity: 0.45; cursor: wait; }
+
+    .ghost {
+      height: 30px;
+      padding: 0 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: transparent;
+      color: #b9b9c0;
+      font-family: inherit;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, opacity 0.15s;
+      flex: none;
+    }
+
+    .ghost:hover:not(:disabled) { border-color: #4a4a52; color: var(--text); }
+    .ghost:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .list {
+      margin-top: 4px;
+    }
+
+    .list-head,
+    .user-row {
+      display: grid;
+      grid-template-columns: 100px minmax(110px, 1fr) 150px 210px 92px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    #list-section.has-passwords .list-head,
+    #list-section.has-passwords .user-row {
+      grid-template-columns: 96px minmax(100px, 1fr) 140px 180px 140px 120px;
+    }
+
+    .password-cell {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      color: #d6d6db;
+      word-break: break-all;
+    }
+
+    .password-cell.password-missing {
+      font-family: inherit;
+      color: var(--faint);
+    }
+
+    .list-head {
+      padding: 0 0 10px;
+      font-size: 10.5px;
+      letter-spacing: 1.2px;
+      color: var(--faint);
+    }
+
+    .user-row {
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .badge {
+      font-size: 12.5px;
+      letter-spacing: 0.6px;
+      color: #d6d6db;
+      word-break: break-all;
+      text-decoration: none;
+    }
+
+    .badge[href]:hover { color: #ffffff; }
+
+    .name-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      font-size: 12.5px;
+      color: #b4b4bb;
+    }
+
+    .name-cell span,
+    .name-cell a {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .name-cell a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .name-cell a:hover { color: #ffffff; }
+
+    .tag {
+      flex: none;
+      padding: 2px 6px;
+      border: 1px solid #3b3320;
+      border-radius: 4px;
+      font-size: 9.5px;
+      color: #c9a45c;
+      letter-spacing: 0.4px;
+    }
+
+    .unit-cell,
+    .rank-cell {
+      min-width: 0;
+    }
+
+    .unit-static {
+      font-size: 12px;
+      color: #b4b4bb;
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 4px 0 18px;
+    }
+
+    .search-bar input {
+      flex: 1 1 220px;
+    }
+
+    .search-bar select {
+      flex: 0 0 150px;
+    }
+
+    .rank-static {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #b4b4bb;
+    }
+
+    .rank-static em {
+      font-style: normal;
+      font-size: 10px;
+      color: var(--faint);
+    }
+
+    .action-cell {
+      text-align: right;
+    }
+
+    .empty,
+    .loading {
+      padding: 34px 0;
+      text-align: center;
+      font-size: 12px;
+      color: var(--faint);
+    }
+
+    .page-foot {
+      padding: 0 22px 28px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--faint);
+    }
+
+    @media (max-width: 760px) {
+      .user { display: none; }
+      .brand .page,
+      .brand .divider { display: none; }
+      .create-grid { grid-template-columns: 1fr; }
+      .list-head { display: none; }
+      .user-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 16px 0;
+      }
+      .badge { font-size: 12px; }
+      .name-cell { grid-column: 1; grid-row: 1; }
+      .user-row .badge { grid-column: 1; grid-row: 2; color: var(--muted); }
+      .unit-cell { grid-column: 1; grid-row: 3; }
+      .rank-cell { grid-column: 1; grid-row: 4; }
+      .password-cell { grid-column: 1; grid-row: 5; }
+      .action-cell { grid-column: 1; grid-row: 5; }
+      #list-section.has-passwords .action-cell { grid-row: 6; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" />
+      <span class="title">洛圣都警察局</span>
+      <span class="divider">/</span>
+      <span class="page">账号管理</span>
+    </div>
+    <div class="top-right">
+      <div class="user">
+        <span class="name" id="top-name">—</span>
+        <span class="meta" id="top-meta">—</span>
+      </div>
+      <a class="link-btn" id="my-profile-link" href="/officer">我的警员主页</a>
+      <a class="link-btn" href="/dashboard">返回工作台</a>
+      <button class="link-btn" id="logout-btn" type="button">退出登录</button>
+    </div>
+  </header>
+
+  <main>
+    <h1>账号管理</h1>
+    <p class="sub" id="page-sub">创建警员账号并调整职级与部门。职级只能从列表中选择，且无法操作同级或更高级别的账号。Admin 为管理员账号专属职级，不可分配。</p>
+
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+    <section class="section" id="create-section">
+      <div class="section-head">
+        <h2>创建账号</h2>
+        <p>初始密码可由警员登录后自行修改</p>
+      </div>
+
+      <form class="create-grid" id="create-form" novalidate>
+        <div class="field">
+          <label for="new-badge">警号</label>
+          <input id="new-badge" name="badge" type="text" placeholder="例如 21001" maxlength="32" autocomplete="off" required />
+        </div>
+        <div class="field">
+          <label for="new-name">姓名</label>
+          <input id="new-name" name="displayName" type="text" placeholder="警员姓名" maxlength="40" autocomplete="off" required />
+        </div>
+        <div class="field">
+          <label for="new-password">初始密码</label>
+          <input id="new-password" name="password" type="password" placeholder="至少 6 位" maxlength="128" autocomplete="new-password" required />
+        </div>
+        <div class="field">
+          <label for="new-rank">职级</label>
+          <select id="new-rank" name="rank" required></select>
+        </div>
+        <div class="field">
+          <label for="new-unit">部门</label>
+          <select id="new-unit" name="unit" required></select>
+        </div>
+        <div class="create-actions">
+          <button class="primary" id="create-btn" type="submit">创建账号</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="section" id="self-password-section" hidden>
+      <div class="section-head">
+        <h2>更改我的密码</h2>
+        <p>管理员账号仅有一次修改机会</p>
+      </div>
+
+      <form class="create-grid" id="self-password-form" novalidate>
+        <div class="field">
+          <label for="self-current-password">当前密码</label>
+          <input id="self-current-password" type="password" maxlength="128" autocomplete="current-password" required />
+        </div>
+        <div class="field">
+          <label for="self-new-password">新密码</label>
+          <input id="self-new-password" type="password" placeholder="至少 6 位" maxlength="128" autocomplete="new-password" required />
+        </div>
+        <div class="field">
+          <label for="self-confirm-password">确认新密码</label>
+          <input id="self-confirm-password" type="password" maxlength="128" autocomplete="new-password" required />
+        </div>
+        <div class="create-actions">
+          <button class="primary" id="self-password-btn" type="submit">修改密码</button>
+        </div>
+      </form>
+
+      <p class="form-hint" id="self-password-hint">修改成功后本次机会即用尽，无法再次修改。</p>
+    </section>
+
+    <section class="section" id="list-section">
+      <div class="section-head">
+        <h2>账号列表</h2>
+        <p id="list-summary">—</p>
+      </div>
+
+      <div class="search-bar">
+        <input id="search-input" type="search" placeholder="搜索警号或姓名" autocomplete="off" />
+        <select id="unit-filter" aria-label="按部门筛选"></select>
+      </div>
+
+      <div class="list-head">
+        <span>警号</span>
+        <span>姓名</span>
+        <span>部门</span>
+        <span>职级</span>
+        <span class="pwd-head" hidden>密码</span>
+        <span></span>
+      </div>
+
+      <div class="list" id="user-list">
+        <div class="loading">正在加载账号…</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-foot">© 2026 Los Santos Police Department · 仅限授权人员使用</footer>
+
+  <script>
+    (function () {
+      var ranks = [];
+      var assignableRanks = [];
+      var units = [];
+      var defaultUnit = '待分配';
+      var allUsers = [];
+      var actor = null;
+      var notice = document.getElementById('notice');
+      var createForm = document.getElementById('create-form');
+      var createButton = document.getElementById('create-btn');
+      var newBadge = document.getElementById('new-badge');
+      var newName = document.getElementById('new-name');
+      var newPassword = document.getElementById('new-password');
+      var newRank = document.getElementById('new-rank');
+      var newUnit = document.getElementById('new-unit');
+      var searchInput = document.getElementById('search-input');
+      var unitFilter = document.getElementById('unit-filter');
+      var selfPasswordSection = document.getElementById('self-password-section');
+      var selfPasswordForm = document.getElementById('self-password-form');
+      var selfCurrentPassword = document.getElementById('self-current-password');
+      var selfNewPassword = document.getElementById('self-new-password');
+      var selfConfirmPassword = document.getElementById('self-confirm-password');
+      var selfPasswordButton = document.getElementById('self-password-btn');
+      var selfPasswordHint = document.getElementById('self-password-hint');
+      var userList = document.getElementById('user-list');
+      var listSummary = document.getElementById('list-summary');
+      var logoutButton = document.getElementById('logout-btn');
+
+      function showNotice(message, type) {
+        notice.textContent = message;
+        notice.className = 'notice show' + (type ? ' ' + type : '');
+      }
+
+      function clearNotice() {
+        notice.className = 'notice';
+        notice.textContent = '';
+      }
+
+      function goLogin() {
+        window.location.replace('/');
+      }
+
+      function goDashboard() {
+        window.location.replace('/dashboard');
+      }
+
+      function makeOption(value, label) {
+        var option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        return option;
+      }
+
+      function fillCreateRanks() {
+        newRank.textContent = '';
+        newRank.appendChild(makeOption('', '请选择职级'));
+        assignableRanks.forEach(function (rank) {
+          newRank.appendChild(makeOption(rank, rank));
+        });
+        newRank.disabled = assignableRanks.length === 0;
+      }
+
+      function fillCreateUnits() {
+        newUnit.textContent = '';
+        newUnit.appendChild(makeOption('', '请选择部门'));
+        units.forEach(function (unit) {
+          newUnit.appendChild(makeOption(unit, unit));
+        });
+      }
+
+      function fillUnitFilter() {
+        unitFilter.textContent = '';
+        unitFilter.appendChild(makeOption('', '全部部门'));
+        var unitOptions = units.slice();
+        if (unitOptions.indexOf(defaultUnit) === -1) unitOptions.push(defaultUnit);
+        unitOptions.forEach(function (unit) {
+          unitFilter.appendChild(makeOption(unit, unit));
+        });
+      }
+
+      function renderUserRow(user) {
+        var row = document.createElement('div');
+        row.className = 'user-row';
+
+        var detailHref = '/officer?badge=' + encodeURIComponent(user.username);
+        var canViewDetail = Boolean(user.canViewDetail);
+
+        var badge = document.createElement(canViewDetail ? 'a' : 'div');
+        badge.className = 'badge';
+        badge.textContent = user.username;
+        if (canViewDetail) badge.href = detailHref;
+
+        var nameCell = document.createElement('div');
+        nameCell.className = 'name-cell';
+        var name = document.createElement(canViewDetail ? 'a' : 'span');
+        name.textContent = user.displayName || user.username;
+        if (canViewDetail) name.href = detailHref;
+        nameCell.appendChild(name);
+        if (user.isSystemAdmin) {
+          var tag = document.createElement('span');
+          tag.className = 'tag';
+          tag.textContent = '管理员';
+          nameCell.appendChild(tag);
+        }
+
+        var unitCell = document.createElement('div');
+        unitCell.className = 'unit-cell';
+
+        var rankCell = document.createElement('div');
+        rankCell.className = 'rank-cell';
+
+        var passwordCell = null;
+        if (actor && actor.isSystemAdmin) {
+          passwordCell = document.createElement('div');
+          passwordCell.className = 'password-cell';
+          if (user.password) {
+            passwordCell.textContent = user.password;
+          } else {
+            passwordCell.textContent = '未记录';
+            passwordCell.classList.add('password-missing');
+          }
+        }
+
+        if (user.canManage && assignableRanks.length > 0) {
+          var currentUnit = user.unit || defaultUnit;
+
+          var unitSelect = document.createElement('select');
+          unitSelect.setAttribute('aria-label', user.username + ' 的部门');
+          var unitOptions = units.slice();
+          if (unitOptions.indexOf(currentUnit) === -1) unitOptions.unshift(currentUnit);
+          unitOptions.forEach(function (unit) {
+            var unitOption = makeOption(unit, unit);
+            if (unit === currentUnit) unitOption.selected = true;
+            unitSelect.appendChild(unitOption);
+          });
+          unitSelect.dataset.current = currentUnit;
+
+          var select = document.createElement('select');
+          select.setAttribute('aria-label', user.username + ' 的职级');
+          assignableRanks.forEach(function (rank) {
+            var option = makeOption(rank, rank);
+            if (rank === user.rank) option.selected = true;
+            select.appendChild(option);
+          });
+          select.dataset.current = user.rank;
+
+          var saveButton = document.createElement('button');
+          saveButton.className = 'ghost';
+          saveButton.type = 'button';
+          saveButton.textContent = '保存';
+          saveButton.disabled = true;
+
+          function refreshSaveState() {
+            saveButton.disabled =
+              select.value === select.dataset.current &&
+              unitSelect.value === unitSelect.dataset.current;
+          }
+
+          select.addEventListener('change', refreshSaveState);
+          unitSelect.addEventListener('change', refreshSaveState);
+
+          saveButton.addEventListener('click', async function () {
+            var nextRank = select.value;
+            var nextUnit = unitSelect.value;
+            if (
+              nextRank === select.dataset.current &&
+              nextUnit === unitSelect.dataset.current
+            ) {
+              return;
+            }
+            clearNotice();
+            saveButton.disabled = true;
+            saveButton.textContent = '保存中';
+            try {
+              var response = await fetch(
+                '/api/admin/users/' + encodeURIComponent(user.username),
+                {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                  body: JSON.stringify({
+                    rank: nextRank,
+                    unit: nextUnit,
+                  }),
+                }
+              );
+              var data = await response.json().catch(function () { return null; });
+              if (response.status === 401) return goLogin();
+              if (response.status === 403) return goDashboard();
+              if (!response.ok) {
+                select.value = select.dataset.current;
+                unitSelect.value = unitSelect.dataset.current;
+                showNotice((data && data.error) || '保存失败', 'error');
+                return;
+              }
+              showNotice('已更新 ' + user.username + ' 的职级与部门', 'success');
+              await loadData();
+            } catch (error) {
+              select.value = select.dataset.current;
+              unitSelect.value = unitSelect.dataset.current;
+              showNotice('无法连接服务器，请稍后重试', 'error');
+            } finally {
+              saveButton.textContent = '保存';
+              refreshSaveState();
+            }
+          });
+
+          var actionCell = document.createElement('div');
+          actionCell.className = 'action-cell';
+          actionCell.appendChild(saveButton);
+
+          unitCell.appendChild(unitSelect);
+          rankCell.appendChild(select);
+          row.appendChild(badge);
+          row.appendChild(nameCell);
+          row.appendChild(unitCell);
+          row.appendChild(rankCell);
+          if (passwordCell) row.appendChild(passwordCell);
+          row.appendChild(actionCell);
+          return row;
+        }
+
+        var staticUnit = document.createElement('div');
+        staticUnit.className = 'unit-static';
+        staticUnit.textContent = user.unit || defaultUnit;
+        unitCell.appendChild(staticUnit);
+
+        var staticRank = document.createElement('div');
+        staticRank.className = 'rank-static';
+        var rankText = document.createElement('span');
+        rankText.textContent = user.rank;
+        var lock = document.createElement('em');
+        lock.textContent = user.isSystemAdmin
+          ? '管理员账号'
+          : (user.username === actor.username ? '本人账号' : '无权修改');
+        staticRank.appendChild(rankText);
+        staticRank.appendChild(lock);
+        rankCell.appendChild(staticRank);
+
+        var emptyAction = document.createElement('div');
+        emptyAction.className = 'action-cell';
+
+        row.appendChild(badge);
+        row.appendChild(nameCell);
+        row.appendChild(unitCell);
+        row.appendChild(rankCell);
+        if (passwordCell) row.appendChild(passwordCell);
+        row.appendChild(emptyAction);
+        return row;
+      }
+
+      function renderUsers(users) {
+        userList.textContent = '';
+        if (!users.length) {
+          var empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = allUsers.length ? '未找到匹配的账号' : '暂无账号';
+          userList.appendChild(empty);
+          return;
+        }
+        users.forEach(function (user) {
+          userList.appendChild(renderUserRow(user));
+        });
+      }
+
+      function applyFilters() {
+        var keyword = searchInput.value.trim().toLowerCase();
+        var unit = unitFilter.value;
+        var filtered = allUsers.filter(function (user) {
+          if (unit && (user.unit || defaultUnit) !== unit) return false;
+          if (!keyword) return true;
+          var badge = String(user.username || '').toLowerCase();
+          var name = String(user.displayName || '').toLowerCase();
+          return badge.indexOf(keyword) !== -1 || name.indexOf(keyword) !== -1;
+        });
+        if (keyword || unit) {
+          listSummary.textContent = '匹配 ' + filtered.length + ' / ' + allUsers.length + ' 个账号';
+        } else {
+          listSummary.textContent = '共 ' + allUsers.length + ' 个账号';
+        }
+        renderUsers(filtered);
+      }
+
+      async function loadData() {
+        try {
+          var response = await fetch('/api/admin/users', {
+            headers: { Accept: 'application/json' },
+          });
+          if (response.status === 401) return goLogin();
+          if (response.status === 403) return goDashboard();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok || !data) {
+            showNotice((data && data.error) || '加载账号失败', 'error');
+            return;
+          }
+
+          actor = data.actor;
+          ranks = data.ranks || [];
+          assignableRanks = data.assignableRanks || [];
+          units = data.units || [];
+          defaultUnit = data.defaultUnit || defaultUnit;
+          document.getElementById('top-name').textContent = actor.username;
+          document.getElementById('top-meta').textContent = actor.rank;
+          document.getElementById('my-profile-link').href =
+            '/officer?badge=' + encodeURIComponent(actor.username);
+          document.getElementById('create-section').hidden = !actor.canManage;
+          if (!actor.canManage) {
+            document.getElementById('page-sub').textContent = actor.canViewOthers
+              ? '查看账号列表与警员详情。一级警司及以上职级可查看其他警员账号。'
+              : '仅可查看本人账号与详情。一级警司及以上职级可查看其他警员账号。';
+          }
+          var adminView = Boolean(actor.isSystemAdmin);
+          document.getElementById('list-section').classList.toggle('has-passwords', adminView);
+          document.querySelector('.pwd-head').hidden = !adminView;
+          selfPasswordSection.hidden = !adminView;
+          if (adminView) {
+            if (actor.passwordChangeUsed) {
+              selfPasswordForm.hidden = true;
+              selfPasswordHint.textContent = '本账号已使用唯一一次修改密码的机会，无法再次修改。';
+            } else {
+              selfPasswordForm.hidden = false;
+              selfPasswordHint.textContent = '修改成功后本次机会即用尽，无法再次修改。';
+            }
+          }
+          allUsers = data.users;
+          fillCreateRanks();
+          fillCreateUnits();
+          fillUnitFilter();
+          applyFilters();
+        } catch (error) {
+          userList.textContent = '';
+          var failed = document.createElement('div');
+          failed.className = 'empty';
+          failed.textContent = '无法连接服务器，请刷新页面重试。';
+          userList.appendChild(failed);
+        }
+      }
+
+      createForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        clearNotice();
+
+        var badge = newBadge.value.trim();
+        var displayName = newName.value.trim();
+        var password = newPassword.value;
+        var rank = newRank.value;
+        var unit = newUnit.value;
+
+        if (!badge) return showNotice('请输入警号', 'error');
+        if (!displayName) return showNotice('请输入姓名', 'error');
+        if (!password) return showNotice('请输入初始密码', 'error');
+        if (password.length < 6) return showNotice('初始密码至少 6 位', 'error');
+        if (!rank) return showNotice('请选择职级', 'error');
+        if (!unit) return showNotice('请选择部门', 'error');
+
+        var normalizedBadge = badge.toLowerCase();
+        var duplicated = allUsers.some(function (user) {
+          return String(user.username || '').toLowerCase() === normalizedBadge;
+        });
+        if (duplicated) {
+          return showNotice('警号 ' + badge + ' 已存在，无法重复注册', 'error');
+        }
+
+        createButton.disabled = true;
+        createButton.textContent = '创建中…';
+        try {
+          var response = await fetch('/api/admin/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              username: badge,
+              displayName: displayName,
+              password: password,
+              rank: rank,
+              unit: unit,
+            }),
+          });
+          var data = await response.json().catch(function () { return null; });
+          if (response.status === 401) return goLogin();
+          if (response.status === 403) return goDashboard();
+          if (!response.ok) {
+            showNotice((data && data.error) || '创建失败', 'error');
+            return;
+          }
+
+          createForm.reset();
+          showNotice('账号 ' + data.user.username + ' 已创建', 'success');
+          await loadData();
+        } catch (error) {
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        } finally {
+          createButton.disabled = false;
+          createButton.textContent = '创建账号';
+        }
+      });
+
+      searchInput.addEventListener('input', applyFilters);
+      unitFilter.addEventListener('change', applyFilters);
+
+      selfPasswordForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var currentPassword = selfCurrentPassword.value;
+        var newPassword = selfNewPassword.value;
+        var confirmPassword = selfConfirmPassword.value;
+        if (!currentPassword || !newPassword) {
+          return showNotice('请填写当前密码与新密码', 'error');
+        }
+        if (newPassword.length < 6) {
+          return showNotice('新密码至少 6 位', 'error');
+        }
+        if (newPassword !== confirmPassword) {
+          return showNotice('两次输入的新密码不一致', 'error');
+        }
+        if (newPassword === currentPassword) {
+          return showNotice('新密码不能与当前密码相同', 'error');
+        }
+        clearNotice();
+        selfPasswordButton.disabled = true;
+        selfPasswordButton.textContent = '修改中';
+        try {
+          var response = await fetch('/api/admin/self-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              currentPassword: currentPassword,
+              newPassword: newPassword,
+            }),
+          });
+          var data = await response.json().catch(function () { return null; });
+          if (response.status === 401) return goLogin();
+          if (!response.ok) {
+            showNotice((data && data.error) || '修改密码失败', 'error');
+            return;
+          }
+          selfPasswordForm.reset();
+          showNotice('密码已修改，本次修改机会已使用。', 'success');
+          await loadData();
+        } catch (error) {
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        } finally {
+          selfPasswordButton.disabled = false;
+          selfPasswordButton.textContent = '修改密码';
+        }
+      });
+
+      logoutButton.addEventListener('click', async function () {
+        logoutButton.disabled = true;
+        try {
+          await fetch('/api/logout', { method: 'POST', headers: { Accept: 'application/json' } });
+        } catch (error) {
+          // Return to the login page even if the request fails
+        }
+        goLogin();
+      });
+
+      loadData();
+    })();
+  </script>
+</body>
+</html>

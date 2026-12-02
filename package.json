@@ -1,0 +1,18 @@
+{
+  "name": "lapd-internal-portal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LSPD 内部警务系统 - 登录门户",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "users": "node manage.js list"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "pdfkit": "^0.21.0"
+  }
+}
