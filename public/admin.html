@@ -369,6 +369,36 @@
       letter-spacing: 0.4px;
     }
 
+    .group-chips {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .group-chip {
+      padding: 1px 5px;
+      border: 1px solid #2f3a4a;
+      border-radius: 4px;
+      font-size: 9.5px;
+      color: #8fb3d9;
+      letter-spacing: 0.4px;
+    }
+
+    .groups-edit summary {
+      cursor: pointer;
+      font-size: 12px;
+      color: #b4b4bb;
+    }
+
+    .groups-edit label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #d4d4d8;
+      white-space: nowrap;
+    }
+
     .unit-cell,
     .rank-cell {
       min-width: 0;
@@ -574,6 +604,7 @@
       var ranks = [];
       var assignableRanks = [];
       var units = [];
+      var groupDefs = [];
       var defaultUnit = '待分配';
       var allUsers = [];
       var actor = null;
@@ -650,6 +681,20 @@
         });
       }
 
+      function renderGroupChips(ids) {
+        var wrap = document.createElement('span');
+        wrap.className = 'group-chips';
+        groupDefs.forEach(function (group) {
+          if ((ids || []).indexOf(group.id) === -1) return;
+          var chip = document.createElement('span');
+          chip.className = 'group-chip';
+          chip.textContent = group.short;
+          chip.title = group.name;
+          wrap.appendChild(chip);
+        });
+        return wrap;
+      }
+
       function renderUserRow(user) {
         var row = document.createElement('div');
         row.className = 'user-row';
@@ -674,6 +719,7 @@
           tag.textContent = '管理员';
           nameCell.appendChild(tag);
         }
+        if (user.groups && user.groups.length) nameCell.appendChild(renderGroupChips(user.groups));
 
         var unitCell = document.createElement('div');
         unitCell.className = 'unit-cell';
@@ -716,6 +762,36 @@
           });
           select.dataset.current = user.rank;
 
+          var currentGroups = (user.groups || []).slice();
+          var groupsEdit = document.createElement('details');
+          groupsEdit.className = 'groups-edit';
+          var groupsSummary = document.createElement('summary');
+          groupsSummary.textContent = '身份组';
+          groupsEdit.appendChild(groupsSummary);
+          var groupBoxes = groupDefs.map(function (group) {
+            var label = document.createElement('label');
+            var box = document.createElement('input');
+            box.type = 'checkbox';
+            box.value = group.id;
+            box.checked = currentGroups.indexOf(group.id) !== -1;
+            label.appendChild(box);
+            label.appendChild(document.createTextNode(group.name));
+            groupsEdit.appendChild(label);
+            return box;
+          });
+          function selectedGroups() {
+            return groupBoxes.filter(function (box) { return box.checked; })
+              .map(function (box) { return box.value; });
+          }
+          function resetGroups() {
+            groupBoxes.forEach(function (box) {
+              box.checked = currentGroups.indexOf(box.value) !== -1;
+            });
+          }
+          function groupsChanged() {
+            return selectedGroups().join('|') !== currentGroups.join('|');
+          }
+
           var saveButton = document.createElement('button');
           saveButton.className = 'ghost';
           saveButton.type = 'button';
@@ -725,8 +801,12 @@
           function refreshSaveState() {
             saveButton.disabled =
               select.value === select.dataset.current &&
-              unitSelect.value === unitSelect.dataset.current;
+              unitSelect.value === unitSelect.dataset.current &&
+              !groupsChanged();
           }
+          groupBoxes.forEach(function (box) {
+            box.addEventListener('change', refreshSaveState);
+          });
 
           select.addEventListener('change', refreshSaveState);
           unitSelect.addEventListener('change', refreshSaveState);
@@ -736,7 +816,8 @@
             var nextUnit = unitSelect.value;
             if (
               nextRank === select.dataset.current &&
-              nextUnit === unitSelect.dataset.current
+              nextUnit === unitSelect.dataset.current &&
+              !groupsChanged()
             ) {
               return;
             }
@@ -752,6 +833,7 @@
                   body: JSON.stringify({
                     rank: nextRank,
                     unit: nextUnit,
+                    groups: selectedGroups(),
                   }),
                 }
               );
@@ -761,14 +843,16 @@
               if (!response.ok) {
                 select.value = select.dataset.current;
                 unitSelect.value = unitSelect.dataset.current;
+                resetGroups();
                 showNotice((data && data.error) || '保存失败', 'error');
                 return;
               }
-              showNotice('已更新 ' + user.username + ' 的职级与部门', 'success');
+              showNotice('已更新 ' + user.username + ' 的职级、部门与身份组', 'success');
               await loadData();
             } catch (error) {
               select.value = select.dataset.current;
               unitSelect.value = unitSelect.dataset.current;
+              resetGroups();
               showNotice('无法连接服务器，请稍后重试', 'error');
             } finally {
               saveButton.textContent = '保存';
@@ -778,6 +862,7 @@
 
           var actionCell = document.createElement('div');
           actionCell.className = 'action-cell';
+          actionCell.appendChild(groupsEdit);
           actionCell.appendChild(saveButton);
 
           unitCell.appendChild(unitSelect);
@@ -869,6 +954,7 @@
           ranks = data.ranks || [];
           assignableRanks = data.assignableRanks || [];
           units = data.units || [];
+          groupDefs = data.groups || [];
           defaultUnit = data.defaultUnit || defaultUnit;
           document.getElementById('top-name').textContent = actor.username;
           document.getElementById('top-meta').textContent = actor.rank;

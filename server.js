@@ -18,6 +18,7 @@ const {
   updatePassword,
   updateRank,
   updateUnit,
+  updateGroups,
   isValidPassword,
   decryptPassword,
   syncPasswordVault,
@@ -44,6 +45,7 @@ const {
   loadTransfers,
   appendTransfer,
 } = require('./lib/personnel');
+const { GROUPS, normalizeGroups } = require('./lib/groups');
 
 const { buildOfficerDocuments } = require('./lib/officer-docs');
 
@@ -427,6 +429,7 @@ function handleAdminUsers(req, res) {
     assignableRanks: assignableRanks(actor),
     units: UNITS,
     defaultUnit: DEFAULT_UNIT,
+    groups: GROUPS,
     users,
   });
 }
@@ -500,6 +503,12 @@ async function handleAdminUpdateProfile(req, res, badge) {
   const unit = typeof body.unit === 'string' ? body.unit : '';
   if (!isValidRank(rank)) return sendJson(res, 400, { error: '请选择职级' });
   if (!isValidUnit(unit)) return sendJson(res, 400, { error: '请选择部门' });
+  // groups is optional; when omitted the officer's role groups stay unchanged
+  const hasGroupsField = Object.prototype.hasOwnProperty.call(body, 'groups');
+  if (hasGroupsField && !Array.isArray(body.groups)) {
+    return sendJson(res, 400, { error: '身份组格式不正确' });
+  }
+  const groups = hasGroupsField ? normalizeGroups(body.groups) : null;
 
   const data = loadUsers();
   const target = findUser(data, badge);
@@ -519,10 +528,11 @@ async function handleAdminUpdateProfile(req, res, badge) {
   }
 
   updateRank(data, target.username, rank);
-  const updated = updateUnit(data, target.username, unit);
+  let updated = updateUnit(data, target.username, unit);
+  if (groups) updated = updateGroups(data, target.username, groups);
   saveUsers(data);
   logEvent(
-    `调整账号信息 actor=${actor.username}/${actor.rank} target=${updated.username} rank=${rank} unit=${unit} ip=${getClientIp(req)}`
+    `调整账号信息 actor=${actor.username}/${actor.rank} target=${updated.username} rank=${rank} unit=${unit} groups=${updated.groups.join('|') || '-'} ip=${getClientIp(req)}`
   );
   return sendJson(res, 200, { user: publicUser(updated) });
 }
@@ -587,6 +597,7 @@ function handleOfficerDocuments(req, res, badge) {
 
   return sendJson(res, 200, {
     officer: publicUser(target),
+    groupNames: Object.fromEntries(GROUPS.map((group) => [group.id, group.name])),
     viewer: {
       username: actor.username,
       isAdmin: isAdmin(actor),
