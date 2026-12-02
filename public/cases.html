@@ -476,7 +476,7 @@
 
     .filter-grid {
       display: grid;
-      grid-template-columns: 1fr 180px;
+      grid-template-columns: 1fr 180px 200px;
       gap: 14px;
       margin-bottom: 8px;
     }
@@ -775,6 +775,7 @@
       <div class="filter-grid">
         <input id="case-search" type="search" placeholder="搜索编号、名称、地点、警员或档案内容" autocomplete="off" />
         <select id="case-status-filter"></select>
+        <select id="case-owner-filter" aria-label="按归属筛选"></select>
       </div>
 
       <div id="case-list">
@@ -929,6 +930,8 @@
       var formHint = document.getElementById('form-hint');
       var searchInput = document.getElementById('case-search');
       var statusFilter = document.getElementById('case-status-filter');
+      var ownerFilter = document.getElementById('case-owner-filter');
+      var ownerChoices = [];
       var caseList = document.getElementById('case-list');
       var caseSummary = document.getElementById('case-summary');
       var logoutButton = document.getElementById('logout-btn');
@@ -1517,6 +1520,11 @@
 
         var visible = allCases.filter(function (item) {
           if (status && item.status !== status) return false;
+          if (ownerFilter.value) {
+            var f = ownerFilter.value.split('|');
+            if (f[0] === '-' ? item.ownerUnit : item.ownerUnit !== f[0]) return false;
+            if (f[1] && item.ownerDivision !== f[1]) return false;
+          }
           if (!keyword) return true;
           var haystack = Object.keys(item)
             .filter(function (key) { return typeof item[key] === 'string'; })
@@ -1594,6 +1602,7 @@
           meta.appendChild(makeMeta('主办警员', item.lead));
           meta.appendChild(makeMeta('归档警员', (item.createdByName || item.createdBy)));
         }
+        meta.appendChild(makeMeta('归属', ownerLabel(item)));
         card.appendChild(meta);
 
         var brief = schemaId === 'gang' ? item.organizationalBackground : item.summary;
@@ -1685,6 +1694,22 @@
             deleteCase(item);
           });
           actions.appendChild(deleteButton);
+        }
+
+        if (actor && actor.canManage) {
+          var ownerSelect = document.createElement('select');
+          ownerSelect.className = 'status-select';
+          ownerSelect.setAttribute('aria-label', '变更档案归属');
+          ownerSelect.appendChild(makeOption('|', '归属：未指定'));
+          ownerChoices.forEach(function (c) {
+            ownerSelect.appendChild(makeOption(c.value, '归属：' + c.label));
+          });
+          var currentOwner = (item.ownerUnit || '') + '|' + (item.ownerDivision || '');
+          ownerSelect.value = currentOwner;
+          ownerSelect.addEventListener('change', function () {
+            changeOwner(item, ownerSelect, currentOwner);
+          });
+          actions.appendChild(ownerSelect);
         }
 
         card.appendChild(actions);
@@ -1794,6 +1819,7 @@
 
           if (!officers.length) await fetchOfficers();
 
+          fillOwnerChoices(data.units || [], data.org || {});
           if (!formsBuilt) {
             buildForms();
             fillStatusFilter();
@@ -1820,6 +1846,57 @@
           failed.className = 'empty';
           failed.textContent = '无法连接服务器，请刷新页面重试。';
           caseList.appendChild(failed);
+        }
+      }
+
+      function ownerLabel(item) {
+        if (!item.ownerUnit) return '未指定';
+        return item.ownerDivision ? item.ownerUnit + ' · ' + item.ownerDivision : item.ownerUnit;
+      }
+
+      function fillOwnerChoices(units, org) {
+        ownerChoices = [];
+        units.forEach(function (unit) {
+          ownerChoices.push({ value: unit + '|', label: unit });
+          (org[unit] || []).forEach(function (div) {
+            ownerChoices.push({ value: unit + '|' + div.name, label: unit + ' · ' + div.name });
+          });
+        });
+        var current = ownerFilter.value;
+        ownerFilter.textContent = '';
+        ownerFilter.appendChild(makeOption('', '全部归属'));
+        ownerFilter.appendChild(makeOption('-|', '未指定'));
+        ownerChoices.forEach(function (c) {
+          ownerFilter.appendChild(makeOption(c.value, c.label));
+        });
+        ownerFilter.value = current;
+        if (ownerFilter.value !== current) ownerFilter.value = '';
+      }
+
+      async function changeOwner(item, select, previous) {
+        clearNotice();
+        var parts = select.value.split('|');
+        select.disabled = true;
+        try {
+          var response = await fetch('/api/cases/' + encodeURIComponent(item.id) + '/owner', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ unit: parts[0] || '', division: parts[1] || '' }),
+          });
+          if (response.status === 401) return goLogin();
+          var data = await response.json().catch(function () { return null; });
+          if (!response.ok) {
+            select.value = previous;
+            showNotice((data && data.error) || '归属更新失败', 'error');
+            return;
+          }
+          showNotice('档案 ' + item.caseNo + ' 已归属' + ownerLabel(data.record), 'success');
+          await loadCases();
+        } catch (error) {
+          select.value = previous;
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        } finally {
+          select.disabled = false;
         }
       }
 
@@ -1913,6 +1990,7 @@
 
       searchInput.addEventListener('input', renderList);
       statusFilter.addEventListener('change', renderList);
+      ownerFilter.addEventListener('change', renderList);
 
       logoutButton.addEventListener('click', async function () {
         logoutButton.disabled = true;

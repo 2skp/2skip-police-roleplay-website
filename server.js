@@ -88,6 +88,7 @@ const {
   createCase,
   updateCase,
   updateCaseStatus,
+  updateCaseOwner,
   removeCase,
 } = require('./lib/cases');
 
@@ -392,6 +393,20 @@ function canManageCases(user) {
   if (user.unit !== CASE_MANAGER_UNIT) return false;
   const index = rankIndex(user.rank);
   return index !== -1 && index <= rankIndex(CASE_MANAGER_RANK);
+}
+
+// Who may edit / change status / delete a case record:
+// the creator, case managers (detective bureau Detective II+ or admin),
+// or a Sergeant I+ of the case's own 分局 (unit + division must both match).
+function canEditCase(user, record) {
+  if (!user || !record) return false;
+  if (record.createdBy === user.username) return true;
+  if (canManageCases(user)) return true;
+  const division = publicUser(user).division;
+  if (!division || !record.ownerDivision) return false;
+  if (record.ownerUnit !== user.unit || record.ownerDivision !== division) return false;
+  const index = rankIndex(user.rank);
+  return index !== -1 && index <= rankIndex('Sergeant I');
 }
 
 // Sergeant I and above may view other officers' account details
@@ -1122,7 +1137,7 @@ function handleCases(req, res) {
   const manager = canManageCases(actor);
   const cases = loadCases().map((item) => ({
     ...item,
-    canEdit: manager || item.createdBy === actor.username,
+    canEdit: canEditCase(actor, item),
   }));
 
   return sendJson(res, 200, {
@@ -1139,6 +1154,8 @@ function handleCases(req, res) {
     statuses: CASE_STATUSES,
     operationalStatuses: OPERATIONAL_STATUS,
     intelligenceReliabilities: INTELLIGENCE_RELIABILITY,
+    units: UNITS,
+    org: ORG,
     cases,
   });
 }
@@ -1157,7 +1174,11 @@ async function handleCaseCreate(req, res) {
   let record;
   try {
     const source = body && typeof body === 'object' ? body : {};
-    record = createCase(actor, normalizeFormType(source.formType), source);
+    // New records belong to the creator's 局 / 分局 by default
+    const owner = isValidUnit(actor.unit) && actor.unit !== DEFAULT_UNIT
+      ? { unit: actor.unit, division: publicUser(actor).division }
+      : null;
+    record = createCase(actor, normalizeFormType(source.formType), source, owner);
   } catch (err) {
     return sendJson(res, err.status || 400, { error: err.message || '登记档案失败' });
   }
@@ -1174,7 +1195,7 @@ async function handleCaseUpdate(req, res, id) {
 
   const target = findCase(id);
   if (!target) return sendJson(res, 404, { error: '档案不存在' });
-  if (target.createdBy !== actor.username && !canManageCases(actor)) {
+  if (!canEditCase(actor, target)) {
     return sendJson(res, 403, { error: '无权修改该档案' });
   }
 
@@ -1204,7 +1225,7 @@ async function handleCaseUpdateFull(req, res, id) {
 
   const target = findCase(id);
   if (!target) return sendJson(res, 404, { error: '档案不存在' });
-  if (target.createdBy !== actor.username && !canManageCases(actor)) {
+  if (!canEditCase(actor, target)) {
     return sendJson(res, 403, { error: '无权修改该档案' });
   }
 
@@ -1254,13 +1275,39 @@ async function handleCaseXlsx(req, res, id) {
   res.end(buffer);
 }
 
+async function handleCaseOwner(req, res, id) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  if (!canManageCases(actor)) return sendJson(res, 403, { error: '无权变更档案归属' });
+  if (!findCase(id)) return sendJson(res, 404, { error: '档案不存在' });
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '请求无效' });
+  }
+  const unit = typeof body.unit === 'string' ? body.unit : '';
+  const division = typeof body.division === 'string' ? body.division : '';
+  if (unit && (!isValidUnit(unit) || unit === DEFAULT_UNIT || !isValidAssignment(unit, division, ''))) {
+    return sendJson(res, 400, { error: '归属单位无效' });
+  }
+  if (!unit && division) return sendJson(res, 400, { error: '归属单位无效' });
+
+  const updated = updateCaseOwner(id, unit, division);
+  logEvent(
+    `变更档案归属 actor=${actor.username} file=${updated.caseNo} owner=${formatAssignment({ unit, division }) || '-'} ip=${getClientIp(req)}`
+  );
+  return sendJson(res, 200, { ok: true, record: updated });
+}
+
 function handleCaseDelete(req, res, id) {
   const actor = getSessionUser(req);
   if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
 
   const target = findCase(id);
   if (!target) return sendJson(res, 404, { error: '档案不存在' });
-  if (target.createdBy !== actor.username && !canManageCases(actor)) {
+  if (!canEditCase(actor, target)) {
     return sendJson(res, 403, { error: '无权删除该档案' });
   }
 
@@ -1642,6 +1689,13 @@ const server = http.createServer(async (req, res) => {
         // Preserve the original value
       }
       return handleCaseXlsx(req, res, id).catch((err) => {
+        console.error(err);
+        if (!res.headersSent) sendJson(res, 500, { error: '服务器内部错误' });
+      });
+    }
+    const caseOwnerMatch = url.pathname.match(/^\/api\/cases\/([^/]+)\/owner$/);
+    if (caseOwnerMatch && req.method === 'PATCH') {
+      return handleCaseOwner(req, res, decodeURIComponent(caseOwnerMatch[1])).catch((err) => {
         console.error(err);
         if (!res.headersSent) sendJson(res, 500, { error: '服务器内部错误' });
       });
