@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#09090b" />
+  <title>LSPD 内部警务系统 · 文书</title>
+  <link rel="icon" type="image/png" href="/assets/lspd-logo.png" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #101013;
+      --line: #1b1b1f;
+      --line-strong: #2a2a2f;
+      --text: #f2f2f3;
+      --muted: #7c7c85;
+      --faint: #4a4a52;
+      --danger: #e06c6c;
+      --success: #6fbf8b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px clamp(16px, 4vw, 32px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      user-select: none;
+      flex: none;
+    }
+
+    .brand .title {
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand .divider {
+      color: var(--faint);
+      font-size: 12px;
+      flex: none;
+    }
+
+    .brand .page {
+      font-size: 11.5px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex: none;
+    }
+
+    .user {
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    .user .name {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .user .meta {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .link-btn:hover { color: var(--text); }
+
+    main {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: clamp(36px, 6vw, 60px) 22px 56px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .sub {
+      margin: 9px 0 0;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .notice {
+      display: none;
+      margin: 22px 0 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .notice.show { display: block; }
+    .notice.error { color: var(--danger); border-color: #3a2527; }
+    .notice.success { color: var(--success); border-color: #22352a; }
+
+    .section {
+      margin-top: 40px;
+      border-top: 1px solid var(--line);
+      padding-top: 20px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      color: #b9b9c0;
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    .record-form {
+      display: grid;
+      grid-template-columns: minmax(150px, 1fr) minmax(170px, 1.4fr) minmax(170px, 1.4fr);
+      gap: 14px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: #8a8a92;
+    }
+
+    input,
+    select {
+      width: 100%;
+      height: 40px;
+      padding: 0 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input::placeholder { color: #4f4f57; }
+
+    input:focus,
+    select:focus { border-color: #55555e; }
+
+    select {
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, #77777f 50%),
+        linear-gradient(135deg, #77777f 50%, transparent 50%);
+      background-position: calc(100% - 16px) 17px, calc(100% - 11px) 17px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      padding-right: 30px;
+      cursor: pointer;
+    }
+
+    option {
+      background: #131316;
+      color: var(--text);
+    }
+
+    .primary {
+      height: 40px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 7px;
+      background: #e8e8ea;
+      color: #0a0a0c;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .primary:hover:not(:disabled) { background: #ffffff; }
+    .primary:disabled { opacity: 0.45; cursor: wait; }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .pdf-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: #b4b4bb;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .pdf-option input {
+      width: 13px;
+      height: 13px;
+      accent-color: #e8e8ec;
+      cursor: pointer;
+    }
+
+    .record-head,
+    .record-row {
+      display: grid;
+      grid-template-columns: 148px minmax(130px, 0.9fr) minmax(140px, 1.2fr) minmax(140px, 1.2fr) 120px 54px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .record-head {
+      padding: 0 0 10px;
+      font-size: 10.5px;
+      letter-spacing: 1.2px;
+      color: var(--faint);
+    }
+
+    .record-row {
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: #b4b4bb;
+    }
+
+    .record-row .time {
+      color: var(--muted);
+      font-size: 11.5px;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .record-row .person {
+      letter-spacing: 0.4px;
+      word-break: break-word;
+    }
+
+    .record-row .person em {
+      display: block;
+      margin-top: 3px;
+      font-style: normal;
+      font-size: 10.5px;
+      color: var(--faint);
+    }
+
+    .record-row .reason {
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .record-row .result {
+      color: #c9a45c;
+      word-break: break-word;
+    }
+
+    .record-row .actor {
+      color: var(--faint);
+      font-size: 11.5px;
+      word-break: break-word;
+    }
+
+    .delete-btn {
+      height: 26px;
+      padding: 0 10px;
+      border: 1px solid #3a2527;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--danger);
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .delete-btn:hover { border-color: #5a3336; color: #f08585; }
+
+    .empty,
+    .loading {
+      padding: 30px 0;
+      text-align: center;
+      font-size: 12px;
+      color: var(--faint);
+    }
+
+    .page-foot {
+      padding: 0 22px 28px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: var(--faint);
+    }
+
+    @media (max-width: 760px) {
+      .user { display: none; }
+      .brand .page,
+      .brand .divider { display: none; }
+      .record-form { grid-template-columns: 1fr; }
+      .primary { width: 100%; }
+      .record-head { display: none; }
+      .record-row {
+        grid-template-columns: 1fr auto;
+        gap: 5px 14px;
+        padding: 15px 0;
+      }
+      .record-row .time { grid-column: 1 / -1; white-space: normal; }
+      .record-row .person { grid-column: 1; }
+      .record-row .action { grid-column: 2; text-align: right; }
+      .record-row .reason,
+      .record-row .result,
+      .record-row .actor { grid-column: 1 / -1; }
+      .record-row .action { grid-column: 2; text-align: right; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    .compose { display: grid; gap: 14px; }
+    .compose .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      padding: 10px 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      line-height: 1.7;
+      resize: vertical;
+      outline: none;
+    }
+    .tabs { display: flex; gap: 18px; }
+    .tabs button {
+      border: 0; background: none; padding: 0; cursor: pointer;
+      font-family: inherit; font-size: 12px; letter-spacing: 1px; color: var(--muted);
+    }
+    .tabs button.active { color: var(--text); }
+    .mail-item { border-bottom: 1px solid var(--line); }
+    .mail-item summary {
+      display: grid;
+      grid-template-columns: 10px minmax(0, 1.2fr) minmax(0, 2fr) auto;
+      gap: 14px;
+      align-items: center;
+      padding: 13px 0;
+      font-size: 12.5px;
+      cursor: pointer;
+      list-style: none;
+    }
+    .mail-item summary::-webkit-details-marker { display: none; }
+    .mail-item .dot { width: 7px; height: 7px; border-radius: 50%; background: transparent; }
+    .mail-item.unread .dot { background: var(--success); }
+    .mail-item.unread .subject { font-weight: 600; }
+    .mail-item .who, .mail-item .subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mail-item .time { font-size: 11px; color: var(--faint); }
+    .mail-body { padding: 0 0 16px 24px; font-size: 12.5px; line-height: 1.8; white-space: pre-wrap; color: #cfcfd4; }
+    .mail-meta { padding: 0 0 8px 24px; font-size: 11px; color: var(--muted); }
+    .mail-actions { padding: 0 0 16px 24px; display: flex; gap: 16px; }
+    .empty { padding: 28px 0; font-size: 12px; color: var(--faint); text-align: center; }
+    @media (max-width: 640px) {
+      .compose .row2 { grid-template-columns: 1fr; }
+      .mail-item summary { grid-template-columns: 10px 1fr auto; }
+      .mail-item .who { grid-column: 2 / -1; }
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-grid .span-2 { grid-column: 1 / -1; }
+    .badge { font-size: 11px; padding: 2px 7px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--muted); }
+    .badge.ok { color: var(--success); border-color: #22352a; }
+    .badge.back { color: var(--danger); border-color: #3a2527; }
+    .detail-row { padding: 0 0 6px 24px; font-size: 12px; line-height: 1.7; color: #cfcfd4; white-space: pre-wrap; }
+    .detail-row b { font-weight: 500; color: var(--muted); margin-right: 8px; }
+    .review-box { padding: 6px 0 16px 24px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .review-box input { flex: 1; min-width: 160px; }
+    .filter-row { display: grid; grid-template-columns: 1fr 160px 160px; gap: 12px; margin-bottom: 8px; }
+    @media (max-width: 640px) {
+      .form-grid, .filter-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/lspd-logo.png" alt="LSPD 警徽" />
+      <span class="title">洛圣都警察局</span>
+      <span class="divider">/</span>
+      <span class="page">文书</span>
+    </div>
+    <div class="top-right">
+      <div class="user">
+        <span class="name" id="top-name">—</span>
+        <span class="meta" id="top-meta">—</span>
+      </div>
+      <a class="link-btn" href="/dashboard">返回工作台</a>
+      <button class="link-btn" id="logout-btn" type="button">退出登录</button>
+    </div>
+  </header>
+
+  <main>
+    <h1>文书</h1>
+    <p class="sub">提交逮捕报告、事件报告、武力使用报告。由本分局警司及以上审核，武力使用报告同时由专业标准局审核；可关联案件编号。</p>
+
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+    <section class="section">
+      <div class="section-head">
+        <div class="tabs" id="type-tabs"></div>
+        <p id="form-hint">带 * 为必填</p>
+      </div>
+      <form id="report-form" class="compose" novalidate>
+        <div class="form-grid" id="form-fields"></div>
+        <div class="form-actions">
+          <button class="link-btn" id="cancel-btn" type="button" hidden>取消修改</button>
+          <button class="primary" id="submit-btn" type="submit">提交</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>文书列表</h2>
+        <p id="list-summary">—</p>
+      </div>
+      <div class="filter-row">
+        <input id="search" type="search" placeholder="搜索编号、人员、地点或内容" autocomplete="off" />
+        <select id="type-filter"></select>
+        <select id="status-filter"></select>
+      </div>
+      <div id="report-list"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var types = [];
+      var statuses = [];
+      var reports = [];
+      var actor = null;
+      var current = 'arrest';
+      var editing = null;
+      var notice = document.getElementById('notice');
+      var tabs = document.getElementById('type-tabs');
+      var fieldsWrap = document.getElementById('form-fields');
+      var form = document.getElementById('report-form');
+      var submitBtn = document.getElementById('submit-btn');
+      var cancelBtn = document.getElementById('cancel-btn');
+      var list = document.getElementById('report-list');
+      var summary = document.getElementById('list-summary');
+      var search = document.getElementById('search');
+      var typeFilter = document.getElementById('type-filter');
+      var statusFilter = document.getElementById('status-filter');
+
+      function goLogin() { window.location.replace('/'); }
+      function showNotice(text, type) { notice.textContent = text; notice.className = 'notice show ' + (type || ''); }
+      function clearNotice() { notice.className = 'notice'; notice.textContent = ''; }
+      function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+      function opt(value, text) { var o = el('option', '', text); o.value = value; return o; }
+      function typeOf(id) { for (var i = 0; i < types.length; i++) if (types[i].id === id) return types[i]; return null; }
+      function formatTime(v) {
+        if (!v) return '—';
+        var d = new Date(v);
+        if (isNaN(d.getTime())) return v;
+        function p(n) { return n < 10 ? '0' + n : String(n); }
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+      }
+      function allFields(type) {
+        return type.fields.concat([{ key: 'caseNo', label: '关联案件编号', type: 'text', max: 20, placeholder: '如 PD-00001，可留空' }]);
+      }
+
+      function renderTabs() {
+        tabs.textContent = '';
+        types.forEach(function (t) {
+          var b = el('button', t.id === current ? 'active' : '', t.name);
+          b.type = 'button';
+          b.disabled = Boolean(editing);
+          b.addEventListener('click', function () { current = t.id; renderTabs(); renderForm(); });
+          tabs.appendChild(b);
+        });
+      }
+
+      function renderForm(values) {
+        values = values || {};
+        fieldsWrap.textContent = '';
+        allFields(typeOf(current)).forEach(function (f) {
+          var wrap = el('div', 'field' + (f.type === 'textarea' ? ' span-2' : ''));
+          var id = 'f-' + f.key;
+          var label = el('label', '', f.label + (f.required ? ' *' : ''));
+          label.htmlFor = id;
+          var input;
+          if (f.type === 'textarea') {
+            input = el('textarea');
+          } else if (f.type === 'select') {
+            input = el('select');
+            input.appendChild(opt('', '请选择'));
+            f.options.forEach(function (o) { input.appendChild(opt(o, o)); });
+          } else {
+            input = el('input');
+            input.type = f.type === 'datetime' ? 'datetime-local' : 'text';
+            input.autocomplete = 'off';
+          }
+          input.id = id;
+          input.name = f.key;
+          if (f.max) input.maxLength = f.max;
+          if (f.placeholder) input.placeholder = f.placeholder;
+          input.value = values[f.key] || '';
+          wrap.appendChild(label);
+          wrap.appendChild(input);
+          fieldsWrap.appendChild(wrap);
+        });
+        submitBtn.textContent = editing ? '保存并重新提交' : '提交';
+        cancelBtn.hidden = !editing;
+      }
+
+      function readForm() {
+        var data = {};
+        allFields(typeOf(current)).forEach(function (f) {
+          data[f.key] = document.getElementById('f-' + f.key).value.trim();
+        });
+        return data;
+      }
+
+      function stopEdit() {
+        editing = null;
+        renderTabs();
+        renderForm();
+      }
+
+      function badgeClass(s) { return s === '已审核' ? 'badge ok' : (s === '退回' ? 'badge back' : 'badge'); }
+
+      function renderList() {
+        var kw = search.value.trim().toLowerCase();
+        var visible = reports.filter(function (r) {
+          if (typeFilter.value && r.type !== typeFilter.value) return false;
+          if (statusFilter.value && r.status !== statusFilter.value) return false;
+          if (!kw) return true;
+          return Object.keys(r).some(function (k) {
+            return typeof r[k] === 'string' && r[k].toLowerCase().indexOf(kw) !== -1;
+          });
+        });
+        summary.textContent = '共 ' + reports.length + ' 份 · 待审核 ' +
+          reports.filter(function (r) { return r.status === '待审核'; }).length + ' 份';
+        list.textContent = '';
+        if (!visible.length) {
+          list.appendChild(el('div', 'empty', reports.length ? '暂无符合条件的文书' : '暂无文书'));
+          return;
+        }
+        visible.forEach(function (r) {
+          var t = typeOf(r.type) || { name: r.type, fields: [] };
+          var item = el('details', 'mail-item');
+          var head = el('summary');
+          head.appendChild(el('span', 'dot'));
+          head.appendChild(el('span', 'who', r.reportNo + ' · ' + t.name));
+          var subj = el('span', 'subject');
+          subj.appendChild(el('span', badgeClass(r.status), r.status));
+          subj.appendChild(document.createTextNode(' ' + r.authorName + '（' + r.author + '）' +
+            (r.ownerDivision ? ' · ' + r.ownerDivision : '')));
+          head.appendChild(subj);
+          head.appendChild(el('span', 'time', formatTime(r.createdAt)));
+          item.appendChild(head);
+
+          allFields(t).forEach(function (f) {
+            if (!r[f.key]) return;
+            var row = el('div', 'detail-row');
+            row.appendChild(el('b', '', f.label));
+            row.appendChild(document.createTextNode(f.type === 'datetime' ? formatTime(r[f.key]) : r[f.key]));
+            item.appendChild(row);
+          });
+          if (r.review) {
+            var rv = el('div', 'detail-row');
+            rv.appendChild(el('b', '', '审核'));
+            rv.appendChild(document.createTextNode(r.review.byName + '（' + r.review.byRank + '）' +
+              r.status + ' · ' + formatTime(r.review.at) + (r.review.comment ? '：' + r.review.comment : '')));
+            item.appendChild(rv);
+          }
+
+          var actions = el('div', 'mail-actions');
+          if (r.canEdit) {
+            var e = el('button', 'link-btn', '修改');
+            e.type = 'button';
+            e.addEventListener('click', function () {
+              editing = r;
+              current = r.type;
+              renderTabs();
+              renderForm(r);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            actions.appendChild(e);
+          }
+          if (r.canDelete) {
+            var d = el('button', 'link-btn', '删除');
+            d.type = 'button';
+            d.addEventListener('click', async function () {
+              if (!window.confirm('确定删除文书 ' + r.reportNo + '？')) return;
+              var res = await fetch('/api/reports/' + encodeURIComponent(r.id), { method: 'DELETE' });
+              if (res.status === 401) return goLogin();
+              if (!res.ok) return showNotice('删除失败', 'error');
+              showNotice('已删除 ' + r.reportNo, 'success');
+              loadData();
+            });
+            actions.appendChild(d);
+          }
+          if (actions.childNodes.length) item.appendChild(actions);
+
+          if (r.canReview && r.status === '待审核') {
+            var box = el('div', 'review-box');
+            var comment = el('input');
+            comment.type = 'text';
+            comment.maxLength = 500;
+            comment.placeholder = '审核意见（退回时建议填写）';
+            box.appendChild(comment);
+            [['已审核', '通过'], ['退回', '退回']].forEach(function (pair) {
+              var b = el('button', pair[0] === '已审核' ? 'primary' : 'link-btn', pair[1]);
+              b.type = 'button';
+              b.addEventListener('click', async function () {
+                clearNotice();
+                var res = await fetch('/api/reports/' + encodeURIComponent(r.id) + '/review', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                  body: JSON.stringify({ status: pair[0], comment: comment.value.trim() }),
+                });
+                if (res.status === 401) return goLogin();
+                var data = await res.json().catch(function () { return null; });
+                if (!res.ok) return showNotice((data && data.error) || '审核失败', 'error');
+                showNotice(r.reportNo + ' 已' + pair[1], 'success');
+                loadData();
+              });
+              box.appendChild(b);
+            });
+            item.appendChild(box);
+          }
+          list.appendChild(item);
+        });
+      }
+
+      async function loadData() {
+        try {
+          var res = await fetch('/api/reports', { headers: { Accept: 'application/json' } });
+          if (res.status === 401) return goLogin();
+          var data = await res.json().catch(function () { return null; });
+          if (!res.ok || !data) return showNotice((data && data.error) || '加载文书失败', 'error');
+          actor = data.actor;
+          document.getElementById('top-name').textContent = actor.displayName || actor.username;
+          document.getElementById('top-meta').textContent = actor.rank + ' · ' + actor.username;
+          var first = !types.length;
+          types = data.types || [];
+          statuses = data.statuses || [];
+          reports = data.reports || [];
+          if (first) {
+            typeFilter.appendChild(opt('', '全部类型'));
+            types.forEach(function (t) { typeFilter.appendChild(opt(t.id, t.name)); });
+            statusFilter.appendChild(opt('', '全部状态'));
+            statuses.forEach(function (s) { statusFilter.appendChild(opt(s, s)); });
+            renderTabs();
+            renderForm();
+          }
+          renderList();
+        } catch (e) {
+          showNotice('无法连接服务器，请刷新页面重试', 'error');
+        }
+      }
+
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        clearNotice();
+        submitBtn.disabled = true;
+        try {
+          var res = await fetch(editing ? '/api/reports/' + encodeURIComponent(editing.id) : '/api/reports', {
+            method: editing ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ type: current, data: readForm() }),
+          });
+          if (res.status === 401) return goLogin();
+          var data = await res.json().catch(function () { return null; });
+          if (!res.ok) return showNotice((data && data.error) || '提交失败', 'error');
+          showNotice((editing ? '已重新提交 ' : '已提交 ') + data.report.reportNo + '，等待审核', 'success');
+          stopEdit();
+          loadData();
+        } catch (e) {
+          showNotice('无法连接服务器，请稍后重试', 'error');
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      cancelBtn.addEventListener('click', stopEdit);
+      search.addEventListener('input', renderList);
+      typeFilter.addEventListener('change', renderList);
+      statusFilter.addEventListener('change', renderList);
+      document.getElementById('logout-btn').addEventListener('click', async function () {
+        try { await fetch('/api/logout', { method: 'POST' }); } catch (e) {}
+        goLogin();
+      });
+
+      loadData();
+    })();
+  </script>
+</body>
+</html>
