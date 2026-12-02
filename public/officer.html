@@ -137,6 +137,21 @@
     .profile-meta .dot { color: var(--faint); }
     .profile-meta .unit { color: var(--gold); }
 
+    .profile-groups {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 0;
+    }
+
+    .profile-groups span {
+      padding: 2px 8px;
+      border: 1px solid #2f3a4a;
+      border-radius: 4px;
+      font-size: 11px;
+      color: #8fb3d9;
+    }
+
     .tag {
       flex: none;
       margin-top: 6px;
@@ -344,6 +359,7 @@
             <span class="dot">·</span>
             <span class="unit" id="officer-unit">—</span>
           </p>
+          <p class="profile-groups" id="officer-groups" hidden></p>
         </div>
         <span class="tag" id="admin-tag" hidden>管理员账号</span>
       </header>
@@ -460,6 +476,14 @@
         document.getElementById('officer-rank').textContent = officer.rank;
         document.getElementById('officer-unit').textContent = officer.unit || '待分配';
         if (officer.isSystemAdmin) document.getElementById('admin-tag').hidden = false;
+        var groupsBox = document.getElementById('officer-groups');
+        var groupNames = data.groupNames || {};
+        (officer.groups || []).forEach(function (id) {
+          var chip = document.createElement('span');
+          chip.textContent = groupNames[id] || id;
+          groupsBox.appendChild(chip);
+        });
+        groupsBox.hidden = !(officer.groups && officer.groups.length);
 
         document.getElementById('count-cases').textContent = cases.length;
         document.getElementById('count-forms').textContent = permissions.forms ? forms.length : '受限';
