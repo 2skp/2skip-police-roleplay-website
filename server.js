@@ -57,7 +57,7 @@ const {
   loadTransfers,
   appendTransfer,
 } = require('./lib/personnel');
-const { GROUPS, normalizeGroups } = require('./lib/groups');
+const { getGroups, normalizeGroups, assignableGroups, createGroup, updateGroupConfig, deleteGroupConfig } = require('./lib/groups');
 const { ORG, isValidAssignment, formatAssignment } = require('./lib/org');
 const {
   MAX_RECIPIENTS,
@@ -471,7 +471,7 @@ function handleAdminUsers(req, res) {
     assignableRanks: assignableRanks(actor),
     units: UNITS,
     defaultUnit: DEFAULT_UNIT,
-    groups: GROUPS,
+    groups: getGroups(),
     org: ORG,
     users,
   });
@@ -576,7 +576,7 @@ async function handleAdminUpdateProfile(req, res, badge) {
 
   updateRank(data, target.username, rank);
   let updated = updateUnit(data, target.username, unit);
-  if (groups) updated = updateGroups(data, target.username, groups);
+  if (groups) updated = updateGroups(data, target.username, assignableGroups(groups, target.groups));
   // division/section are optional; when omitted they stay unchanged (reset automatically if the unit changed)
   if (hasDivisionField) {
     updated = updateAssignment(data, target.username, body.division, body.section);
@@ -648,7 +648,7 @@ function handleOfficerDocuments(req, res, badge) {
 
   return sendJson(res, 200, {
     officer: publicUser(target),
-    groupNames: Object.fromEntries(GROUPS.map((group) => [group.id, group.name])),
+    groupNames: Object.fromEntries(getGroups().map((group) => [group.id, group.name])),
     viewer: {
       username: actor.username,
       isAdmin: isAdmin(actor),
@@ -1539,6 +1539,58 @@ async function handleRankWrite(req, res, id) {
   return sendJson(res, id ? 200 : 201, { rank: change.after, ranks: getRanks() });
 }
 
+// ---- Group registry (read: logged in; write: system admin only) ----
+function handleGroupsList(req, res) {
+  if (!getSessionUser(req)) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  return sendJson(res, 200, { groups: getGroups() });
+}
+
+async function handleGroupWrite(req, res, id) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  if (!isSystemAdmin(actor)) return sendJson(res, 403, { error: '仅 Admin 可修改资格章配置' });
+  let body = {};
+  if (req.method !== 'DELETE') {
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      return sendJson(res, err.status || 400, { error: err.message || '请求无效' });
+    }
+  }
+  let change;
+  let removedFrom = [];
+  try {
+    if (req.method === 'DELETE') {
+      // Deleting a group still held by officers needs confirm=true; then it is removed from those accounts too
+      const data = loadUsers();
+      const holders = data.users.filter((user) => Array.isArray(user.groups) && user.groups.includes(id));
+      const confirmed = new URL(req.url, 'http://localhost').searchParams.get('confirm') === 'true';
+      if (holders.length && !confirmed) {
+        return sendJson(res, 409, { error: '该资格章已分配给警员，确认后将从这些账号移除', affected: holders.length, needConfirm: true });
+      }
+      change = deleteGroupConfig(id);
+      if (holders.length) {
+        const now = new Date().toISOString();
+        for (const user of holders) {
+          user.groups = user.groups.filter((groupId) => groupId !== id);
+          user.updatedAt = now;
+        }
+        saveUsers(data);
+        removedFrom = holders.map((user) => user.username);
+      }
+    } else {
+      change = id ? updateGroupConfig(id, body) : createGroup(body);
+    }
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '保存失败' });
+  }
+  const action = req.method === 'DELETE' ? '删除' : id ? '修改' : '新增';
+  logEvent(
+    `${action}资格章 actor=${actor.username} before=${JSON.stringify(change.before)} after=${JSON.stringify(change.after)}${removedFrom.length ? ` removedFrom=${removedFrom.join('|')}` : ''} ip=${getClientIp(req)}`
+  );
+  return sendJson(res, req.method === 'POST' ? 201 : 200, { group: change.after, groups: getGroups(), affected: removedFrom.length });
+}
+
 // ---- Internal mail ----
 function canBroadcastMail(user) {
   return isAdmin(user) || isSupervisoryRank(user);
@@ -1734,6 +1786,16 @@ const server = http.createServer(async (req, res) => {
     const rankMatch = url.pathname.match(/^\/api\/admin\/ranks(?:\/([a-z0-9-]+))?$/);
     if (rankMatch && ((req.method === 'POST' && !rankMatch[1]) || (req.method === 'PATCH' && rankMatch[1]))) {
       return handleRankWrite(req, res, rankMatch[1] || null).catch((err) => {
+        console.error(err);
+        if (!res.headersSent) sendJson(res, 500, { error: '服务器内部错误' });
+      });
+    }
+    if (url.pathname === '/api/groups' && req.method === 'GET') {
+      return handleGroupsList(req, res);
+    }
+    const groupMatch = url.pathname.match(/^\/api\/admin\/groups(?:\/([a-z0-9-]+))?$/);
+    if (groupMatch && ((req.method === 'POST' && !groupMatch[1]) || (['PATCH', 'DELETE'].includes(req.method) && groupMatch[1]))) {
+      return handleGroupWrite(req, res, groupMatch[1] || null).catch((err) => {
         console.error(err);
         if (!res.headersSent) sendJson(res, 500, { error: '服务器内部错误' });
       });
