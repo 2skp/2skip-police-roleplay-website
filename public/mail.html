@@ -447,6 +447,17 @@
       .mail-item summary { grid-template-columns: 10px 1fr auto; }
       .mail-item .who { grid-column: 2 / -1; }
     }
+    .list-search { margin-bottom: 8px; }
+    .field-error { margin: 0; font-size: 11px; line-height: 1.5; color: var(--danger); }
+    .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: #5a3336; }
+    .empty.no-result { color: var(--muted); }
+    .empty .link-btn { margin-left: 8px; text-decoration: underline; }
+    @media (max-width: 760px) {
+      .primary, .link-btn, .tabs button, .mail-actions button, .review-box button { min-height: 44px; }
+      .link-btn { display: inline-flex; align-items: center; }
+      input, select { height: 44px; }
+      .mail-item summary { min-height: 44px; }
+    }
   </style>
 </head>
 <body>
@@ -516,6 +527,9 @@
         </div>
         <p id="mail-summary">—</p>
       </div>
+      <div class="list-search">
+        <input id="mail-search" type="search" placeholder="搜索发件人、收件人、主题或正文（Enter 搜索，Esc 清空）" autocomplete="off" aria-label="搜索邮件" />
+      </div>
       <div id="mail-list"></div>
     </section>
   </main>
@@ -523,9 +537,13 @@
   <script src="/assets/org.js"></script>
   <script>
     (function () {
+      var STATE_KEY = 'lspd.mail.ui';
       var box = 'inbox';
       var orgTree = {};
       var directory = [];
+      var messagesCache = [];
+      var loadSeq = 0;
+      var sending = false;
       var notice = document.getElementById('notice');
       var list = document.getElementById('mail-list');
       var summary = document.getElementById('mail-summary');
@@ -540,6 +558,7 @@
       var scopeAssign = document.getElementById('scope-assign');
       var tabInbox = document.getElementById('tab-inbox');
       var tabSent = document.getElementById('tab-sent');
+      var searchInput = document.getElementById('mail-search');
 
       function goLogin() { window.location.replace('/'); }
       function showNotice(text, type) {
@@ -547,6 +566,26 @@
         notice.className = 'notice show ' + (type || '');
       }
       function clearNotice() { notice.className = 'notice'; notice.textContent = ''; }
+      function fieldOf(input) { return input.closest('.field'); }
+      function setFieldError(input, text) {
+        var f = fieldOf(input);
+        var tip = f.querySelector('.field-error');
+        if (!tip) { tip = document.createElement('p'); tip.className = 'field-error'; tip.setAttribute('role', 'alert'); f.appendChild(tip); }
+        tip.textContent = text;
+        f.classList.add('invalid');
+        input.setAttribute('aria-invalid', 'true');
+      }
+      function clearFieldError(input) {
+        var f = fieldOf(input);
+        if (!f) return;
+        var tip = f.querySelector('.field-error');
+        if (tip) tip.remove();
+        f.classList.remove('invalid');
+        input.removeAttribute('aria-invalid');
+      }
+      function loadState() { try { return JSON.parse(sessionStorage.getItem(STATE_KEY)) || {}; } catch (e) { return {}; } }
+      function saveState(state) { try { sessionStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {} }
+      function persist() { saveState({ box: box, q: searchInput.value }); }
       function opt(value, text) {
         var o = document.createElement('option');
         o.value = value;
@@ -566,13 +605,40 @@
         return username;
       }
 
-      function renderList(messages) {
+      function showLoading() {
         list.textContent = '';
-        summary.textContent = '共 ' + messages.length + ' 封';
+        var loading = document.createElement('div');
+        loading.className = 'loading';
+        loading.textContent = '加载中…';
+        list.appendChild(loading);
+        summary.textContent = '—';
+      }
+
+      function renderList() {
+        var all = messagesCache;
+        var kw = searchInput.value.trim().toLowerCase();
+        var messages = !kw ? all : all.filter(function (m) {
+          return [m.fromName, m.from, m.toLabel, m.subject, m.body].some(function (v) {
+            return typeof v === 'string' && v.toLowerCase().indexOf(kw) !== -1;
+          });
+        });
+        list.textContent = '';
+        summary.textContent = kw ? '匹配 ' + messages.length + ' / ' + all.length + ' 封' : '共 ' + all.length + ' 封';
         if (!messages.length) {
           var empty = document.createElement('div');
-          empty.className = 'empty';
-          empty.textContent = box === 'sent' ? '暂无已发送邮件' : '收件箱为空';
+          if (all.length) {
+            empty.className = 'empty no-result';
+            empty.textContent = '没有匹配「' + searchInput.value.trim() + '」的邮件';
+            var reset = document.createElement('button');
+            reset.type = 'button';
+            reset.className = 'link-btn';
+            reset.textContent = '清空搜索';
+            reset.addEventListener('click', function () { searchInput.value = ''; persist(); renderList(); searchInput.focus(); });
+            empty.appendChild(reset);
+          } else {
+            empty.className = 'empty';
+            empty.textContent = box === 'sent' ? '暂无已发送邮件' : '收件箱为空';
+          }
           list.appendChild(empty);
           return;
         }
@@ -628,11 +694,21 @@
           del.className = 'link-btn';
           del.textContent = '删除';
           del.addEventListener('click', async function () {
-            if (!window.confirm('确定删除这封邮件？仅对你自己生效。')) return;
-            var r = await fetch('/api/mail/' + encodeURIComponent(m.id), { method: 'DELETE' });
-            if (r.status === 401) return goLogin();
-            if (!r.ok) return showNotice('删除失败', 'error');
-            loadData();
+            if (del.disabled) return;
+            if (!window.confirm('确定删除邮件「' + m.subject + '」？\n删除后将从你的' + (box === 'sent' ? '已发送' : '收件箱') + '中移除，无法恢复；对方的邮件不受影响。')) return;
+            del.disabled = true;
+            clearNotice();
+            try {
+              var r = await fetch('/api/mail/' + encodeURIComponent(m.id), { method: 'DELETE' });
+              if (r.status === 401) return goLogin();
+              var data = await r.json().catch(function () { return null; });
+              if (!r.ok) { del.disabled = false; return showNotice((data && data.error) || '删除失败', 'error'); }
+              showNotice('已删除邮件「' + m.subject + '」', 'success');
+              loadData();
+            } catch (e) {
+              del.disabled = false;
+              showNotice('无法连接服务器，删除失败，请稍后重试', 'error');
+            }
           });
           actions.appendChild(del);
           item.appendChild(actions);
@@ -641,18 +717,25 @@
             if (!item.open || !m.unread) return;
             m.unread = false;
             item.classList.remove('unread');
-            fetch('/api/mail/' + encodeURIComponent(m.id) + '/read', { method: 'POST' });
+            fetch('/api/mail/' + encodeURIComponent(m.id) + '/read', { method: 'POST' }).catch(function () {});
           });
           list.appendChild(item);
         });
       }
 
       async function loadData() {
+        var seq = ++loadSeq;
+        if (!messagesCache.length) showLoading();
         try {
           var r = await fetch('/api/mail?box=' + box, { headers: { Accept: 'application/json' } });
+          if (seq !== loadSeq) return;
           if (r.status === 401) return goLogin();
           var data = await r.json().catch(function () { return null; });
-          if (!r.ok || !data) return showNotice((data && data.error) || '加载邮件失败', 'error');
+          if (seq !== loadSeq) return;
+          if (!r.ok || !data) {
+            list.textContent = '';
+            return showNotice((data && data.error) || '加载邮件失败', 'error');
+          }
           document.getElementById('top-name').textContent = data.actor.displayName || data.actor.username;
           document.getElementById('top-meta').textContent = data.actor.rank + ' · ' + data.actor.username;
           tabInbox.textContent = data.unread ? '收件箱（' + data.unread + '）' : '收件箱';
@@ -669,8 +752,11 @@
             scopeUnit.appendChild(opt('', '不群发'));
             (data.units || []).forEach(function (u) { scopeUnit.appendChild(opt(u, u)); });
           }
-          renderList(data.messages || []);
+          messagesCache = data.messages || [];
+          renderList();
         } catch (e) {
+          if (seq !== loadSeq) return;
+          list.textContent = '';
           showNotice('无法连接服务器，请刷新页面重试', 'error');
         }
       }
@@ -684,25 +770,49 @@
         box = next;
         tabInbox.classList.toggle('active', box === 'inbox');
         tabSent.classList.toggle('active', box === 'sent');
+        messagesCache = [];
+        persist();
         loadData();
       }
       tabInbox.addEventListener('click', function () { switchBox('inbox'); });
       tabSent.addEventListener('click', function () { switchBox('sent'); });
+      searchInput.addEventListener('input', function () { persist(); renderList(); });
+      searchInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') { event.preventDefault(); persist(); renderList(); }
+        else if (event.key === 'Escape') { event.preventDefault(); searchInput.value = ''; persist(); renderList(); }
+      });
+      [toInput, subjectInput, bodyInput].forEach(function (input) {
+        input.addEventListener('input', function () { clearFieldError(input); });
+      });
+      scopeUnit.addEventListener('change', function () { clearFieldError(toInput); });
 
       form.addEventListener('submit', async function (event) {
         event.preventDefault();
+        if (sending) return;
         clearNotice();
+        [toInput, subjectInput, bodyInput].forEach(clearFieldError);
         var to = toInput.value.split(/[\s,，、]+/).filter(Boolean);
         var payload = { to: to, subject: subjectInput.value.trim(), body: bodyInput.value.trim() };
         if (scopeUnit.value) {
           var a = OrgPicker.parse(scopeAssign.value);
           payload.scope = { unit: scopeUnit.value, division: a.division, section: a.section };
         }
-        if (!to.length && !payload.scope) return showNotice('请填写收件人', 'error');
-        if (!payload.subject) return showNotice('请输入主题', 'error');
-        if (!payload.body) return showNotice('请输入正文', 'error');
+        var firstBad = null;
+        function bad(input, text) { setFieldError(input, text); if (!firstBad) firstBad = input; }
+        if (!to.length && !payload.scope) bad(toInput, '请填写收件人警号，或选择按单位群发');
+        if (to.length && directory.length) {
+          var known = {};
+          directory.forEach(function (u) { known[String(u.username).toLowerCase()] = true; });
+          var unknown = to.filter(function (u) { return !known[u.toLowerCase()]; });
+          if (unknown.length) bad(toInput, '未找到警号：' + unknown.join('、'));
+        }
+        if (!payload.subject) bad(subjectInput, '请输入主题');
+        if (!payload.body) bad(bodyInput, '请输入正文');
+        if (firstBad) { showNotice('请按字段旁的提示修改后再发送', 'error'); firstBad.focus(); return; }
+        sending = true;
         sendBtn.disabled = true;
         sendBtn.textContent = '发送中…';
+        sendBtn.setAttribute('aria-busy', 'true');
         try {
           var r = await fetch('/api/mail', {
             method: 'POST',
@@ -711,16 +821,24 @@
           });
           if (r.status === 401) return goLogin();
           var data = await r.json().catch(function () { return null; });
-          if (!r.ok) return showNotice((data && data.error) || '发送失败', 'error');
+          if (!r.ok) {
+            var msg = (data && data.error) || '发送失败';
+            if (/收件人/.test(msg)) setFieldError(toInput, msg);
+            else if (/主题/.test(msg)) setFieldError(subjectInput, msg);
+            else if (/正文/.test(msg)) setFieldError(bodyInput, msg);
+            return showNotice(msg + '，已填内容已保留', 'error');
+          }
           showNotice('已发送给 ' + data.toCount + ' 人', 'success');
           form.reset();
           scopeAssignField.hidden = true;
           if (box === 'sent') loadData();
         } catch (e) {
-          showNotice('无法连接服务器，请稍后重试', 'error');
+          showNotice('无法连接服务器，发送失败，已填内容已保留', 'error');
         } finally {
+          sending = false;
           sendBtn.disabled = false;
           sendBtn.textContent = '发送';
+          sendBtn.removeAttribute('aria-busy');
         }
       });
 
@@ -729,6 +847,13 @@
         goLogin();
       });
 
+      var saved = loadState();
+      if (saved.q) searchInput.value = saved.q;
+      if (saved.box === 'sent') {
+        box = 'sent';
+        tabInbox.classList.remove('active');
+        tabSent.classList.add('active');
+      }
       loadData();
     })();
   </script>
