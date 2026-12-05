@@ -27,9 +27,13 @@ const {
 } = require('./lib/store');
 
 const {
-  RANKS,
-  EXCLUSIVE_RANK,
+  ADMIN_RANK_ID,
+  getRanks,
+  findRank,
+  rankNames,
   rankIndex,
+  hasRankFlag,
+  outranks,
   isValidRank,
   isAdmin,
   isSupervisoryRank,
@@ -37,7 +41,14 @@ const {
   canManageUser,
   assignableRanks,
   canAssignRank,
+  createRank,
+  updateRankConfig,
 } = require('./lib/ranks');
+
+function isAdminRankRef(ref) {
+  const rank = findRank(ref);
+  return Boolean(rank && rank.id === ADMIN_RANK_ID);
+}
 
 const {
   UNITS,
@@ -395,21 +406,19 @@ function requireAdmin(req, res) {
   return user;
 }
 
-// Detective II and above in the Detective Bureau may manage all records
+// Ranks flagged caseManage (default Detective II+) in the Detective Bureau may manage all records
 const CASE_MANAGER_UNIT = '警探局';
-const CASE_MANAGER_RANK = 'Detective II';
 
 function canManageCases(user) {
   if (!user) return false;
   if (isAdmin(user)) return true;
   if (user.unit !== CASE_MANAGER_UNIT) return false;
-  const index = rankIndex(user.rank);
-  return index !== -1 && index <= rankIndex(CASE_MANAGER_RANK);
+  return hasRankFlag(user, 'caseManage');
 }
 
 // Who may edit / change status / delete a case record:
 // the creator, case managers (detective bureau Detective II+ or admin),
-// or a Sergeant I+ of the case's own 分局 (unit + division must both match).
+// or a caseEdit rank (default Sergeant I+) of the case's own 分局 (unit + division must both match).
 function canEditCase(user, record) {
   if (!user || !record) return false;
   if (record.createdBy === user.username) return true;
@@ -417,17 +426,12 @@ function canEditCase(user, record) {
   const division = publicUser(user).division;
   if (!division || !record.ownerDivision) return false;
   if (record.ownerUnit !== user.unit || record.ownerDivision !== division) return false;
-  const index = rankIndex(user.rank);
-  return index !== -1 && index <= rankIndex('Sergeant I');
+  return hasRankFlag(user, 'caseEdit');
 }
 
-// Sergeant I and above may view other officers' account details
-const OFFICER_DETAIL_MIN_RANK = 'Sergeant I';
-
+// officerDetail ranks (default Sergeant I+) may view other officers' account details
 function canViewOtherOfficers(user) {
-  if (!user) return false;
-  const index = rankIndex(user.rank);
-  return index !== -1 && index <= rankIndex(OFFICER_DETAIL_MIN_RANK);
+  return hasRankFlag(user, 'officerDetail');
 }
 
 function handleAdminUsers(req, res) {
@@ -463,7 +467,7 @@ function handleAdminUsers(req, res) {
       canViewOthers,
       passwordChangeUsed: Boolean(actor.passwordChangeUsed),
     },
-    ranks: RANKS,
+    ranks: rankNames(),
     assignableRanks: assignableRanks(actor),
     units: UNITS,
     defaultUnit: DEFAULT_UNIT,
@@ -493,9 +497,9 @@ async function handleAdminCreateUser(req, res) {
   if (!username) return sendJson(res, 400, { error: '请输入警号' });
   if (!displayName) return sendJson(res, 400, { error: '请输入姓名' });
   if (!password) return sendJson(res, 400, { error: '请输入初始密码' });
-  if (!isValidRank(rank)) return sendJson(res, 400, { error: '请选择职级' });
+  if (!isValidRank(rank) && !isAdminRankRef(rank)) return sendJson(res, 400, { error: '请选择职级' });
   if (!isValidUnit(unit)) return sendJson(res, 400, { error: '请选择部门' });
-  if (rank === EXCLUSIVE_RANK) {
+  if (isAdminRankRef(rank)) {
     return sendJson(res, 403, { error: 'Admin 为管理员账号专属职级，不可分配' });
   }
   if (!canAssignRank(actor, rank)) {
@@ -540,7 +544,7 @@ async function handleAdminUpdateProfile(req, res, badge) {
 
   const rank = typeof body.rank === 'string' ? body.rank : '';
   const unit = typeof body.unit === 'string' ? body.unit : '';
-  if (!isValidRank(rank)) return sendJson(res, 400, { error: '请选择职级' });
+  if (!isValidRank(rank) && !isAdminRankRef(rank)) return sendJson(res, 400, { error: '请选择职级' });
   if (!isValidUnit(unit)) return sendJson(res, 400, { error: '请选择部门' });
   // groups is optional; when omitted the officer's role groups stay unchanged
   const hasGroupsField = Object.prototype.hasOwnProperty.call(body, 'groups');
@@ -560,7 +564,7 @@ async function handleAdminUpdateProfile(req, res, badge) {
   if (target.role === 'admin') {
     return sendJson(res, 403, { error: '管理员账号的信息不可修改' });
   }
-  if (rank === EXCLUSIVE_RANK) {
+  if (isAdminRankRef(rank)) {
     return sendJson(res, 403, { error: 'Admin 为管理员账号专属职级，不可分配' });
   }
   if (!canManageUser(actor, target)) {
@@ -693,13 +697,7 @@ function handlePersonnel(req, res) {
 
 // Only Lieutenant and above may transfer non-admin accounts that rank strictly below them to another department
 function canDispatchOfficer(actor, target) {
-  if (!isSupervisoryRank(actor)) return false;
-  if (!target) return false;
-  if (target.role === 'admin' || target.rank === EXCLUSIVE_RANK) return false;
-  const actorIndex = rankIndex(actor.rank);
-  const targetIndex = rankIndex(target.rank);
-  if (actorIndex === -1 || targetIndex === -1) return false;
-  return targetIndex > actorIndex;
+  return isSupervisoryRank(actor) && outranks(actor, target);
 }
 
 async function handlePersonnelTransfer(req, res) {
@@ -962,23 +960,14 @@ async function handleTransferPdf(req, res, id) {
   );
 }
 
-// Lieutenant and above may submit internal discipline forms
-const DISCIPLINE_MIN_RANK = 'Lieutenant';
-
+// supervisor ranks (default Lieutenant+) may submit internal discipline forms
 function canSubmitDiscipline(user) {
-  if (!user) return false;
-  const index = rankIndex(user.rank);
-  return index !== -1 && index <= rankIndex(DISCIPLINE_MIN_RANK);
+  return hasRankFlag(user, 'supervisor');
 }
 
 // May only discipline non-admin accounts that rank strictly below oneself
 function canPunishOfficer(actor, target) {
-  if (!target) return false;
-  if (target.role === 'admin' || target.rank === EXCLUSIVE_RANK) return false;
-  const actorIndex = rankIndex(actor.rank);
-  const targetIndex = rankIndex(target.rank);
-  if (actorIndex === -1 || targetIndex === -1) return false;
-  return targetIndex > actorIndex;
+  return outranks(actor, target);
 }
 
 function handleDiscipline(req, res) {
@@ -1395,11 +1384,10 @@ function serveStatic(req, res, pathname) {
 const IA_UNIT = '专业标准局';
 
 function isSergeantOrAbove(user) {
-  const index = rankIndex(user.rank);
-  return index !== -1 && index <= rankIndex('Sergeant I');
+  return hasRankFlag(user, 'reportReview');
 }
 
-// Reviewers: admin, case managers, Sergeant I+ of the report's own 分局, and Sergeant I+ of 专业标准局 for use-of-force reports
+// Reviewers: admin, case managers, reportReview ranks (default Sergeant I+) of the report's own 分局, and of 专业标准局 for use-of-force reports
 function isReportReviewer(user, report) {
   if (isAdmin(user) || canManageCases(user)) return true;
   if (!isSergeantOrAbove(user)) return false;
@@ -1519,6 +1507,36 @@ function handleReportDelete(req, res, id) {
   removeReport(id);
   logEvent(`删除文书 actor=${actor.username} report=${target.reportNo} ip=${getClientIp(req)}`);
   return sendJson(res, 200, { ok: true });
+}
+
+// ---- Rank registry (read: logged in; write: system admin only) ----
+function handleRanksList(req, res) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  const ranks = getRanks().filter((rank) => rank.id !== ADMIN_RANK_ID || isSystemAdmin(actor));
+  return sendJson(res, 200, { ranks });
+}
+
+async function handleRankWrite(req, res, id) {
+  const actor = getSessionUser(req);
+  if (!actor) return sendJson(res, 401, { error: '未登录或登录已过期' });
+  if (!isSystemAdmin(actor)) return sendJson(res, 403, { error: '仅 Admin 可修改职级配置' });
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '请求无效' });
+  }
+  let change;
+  try {
+    change = id ? updateRankConfig(id, body) : createRank(body);
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.message || '保存失败' });
+  }
+  logEvent(
+    `${id ? '修改' : '新增'}职级 actor=${actor.username} before=${JSON.stringify(change.before)} after=${JSON.stringify(change.after)} ip=${getClientIp(req)}`
+  );
+  return sendJson(res, id ? 200 : 201, { rank: change.after, ranks: getRanks() });
 }
 
 // ---- Internal mail ----
@@ -1709,6 +1727,16 @@ const server = http.createServer(async (req, res) => {
         // Preserve the original value
       }
       return handleOfficerDocuments(req, res, badge);
+    }
+    if (url.pathname === '/api/ranks' && req.method === 'GET') {
+      return handleRanksList(req, res);
+    }
+    const rankMatch = url.pathname.match(/^\/api\/admin\/ranks(?:\/([a-z0-9-]+))?$/);
+    if (rankMatch && ((req.method === 'POST' && !rankMatch[1]) || (req.method === 'PATCH' && rankMatch[1]))) {
+      return handleRankWrite(req, res, rankMatch[1] || null).catch((err) => {
+        console.error(err);
+        if (!res.headersSent) sendJson(res, 500, { error: '服务器内部错误' });
+      });
     }
     if (url.pathname === '/api/personnel' && req.method === 'GET') {
       return handlePersonnel(req, res);
