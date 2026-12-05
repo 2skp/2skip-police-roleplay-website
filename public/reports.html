@@ -458,6 +458,16 @@
     @media (max-width: 640px) {
       .form-grid, .filter-row { grid-template-columns: 1fr; }
     }
+    .field-error { margin: 0; font-size: 11px; line-height: 1.5; color: var(--danger); }
+    .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: #5a3336; }
+    .empty.no-result { color: var(--muted); }
+    .empty .link-btn { margin-left: 8px; text-decoration: underline; }
+    @media (max-width: 760px) {
+      .primary, .link-btn, .tabs button, .mail-actions button, .review-box button { min-height: 44px; }
+      .link-btn { display: inline-flex; align-items: center; }
+      input, select { height: 44px; }
+      .mail-item summary { min-height: 44px; }
+    }
   </style>
 </head>
 <body>
@@ -504,11 +514,11 @@
         <p id="list-summary">—</p>
       </div>
       <div class="filter-row">
-        <input id="search" type="search" placeholder="搜索编号、人员、地点或内容" autocomplete="off" />
+        <input id="search" type="search" placeholder="搜索编号、人员、地点或内容（Esc 清空）" autocomplete="off" aria-label="搜索文书" />
         <select id="type-filter"></select>
         <select id="status-filter"></select>
       </div>
-      <div id="report-list"></div>
+      <div id="report-list"><div class="loading">加载中…</div></div>
     </section>
   </main>
 
@@ -520,6 +530,8 @@
       var actor = null;
       var current = 'arrest';
       var editing = null;
+      var submitting = false;
+      var STATE_KEY = 'lspd.reports.ui';
       var notice = document.getElementById('notice');
       var tabs = document.getElementById('type-tabs');
       var fieldsWrap = document.getElementById('form-fields');
@@ -535,6 +547,26 @@
       function goLogin() { window.location.replace('/'); }
       function showNotice(text, type) { notice.textContent = text; notice.className = 'notice show ' + (type || ''); }
       function clearNotice() { notice.className = 'notice'; notice.textContent = ''; }
+      function fieldOf(input) { return input.closest('.field'); }
+      function setFieldError(input, text) {
+        var f = fieldOf(input);
+        var tip = f.querySelector('.field-error');
+        if (!tip) { tip = document.createElement('p'); tip.className = 'field-error'; tip.setAttribute('role', 'alert'); f.appendChild(tip); }
+        tip.textContent = text;
+        f.classList.add('invalid');
+        input.setAttribute('aria-invalid', 'true');
+      }
+      function clearFieldError(input) {
+        var f = fieldOf(input);
+        if (!f) return;
+        var tip = f.querySelector('.field-error');
+        if (tip) tip.remove();
+        f.classList.remove('invalid');
+        input.removeAttribute('aria-invalid');
+      }
+      function loadState() { try { return JSON.parse(sessionStorage.getItem(STATE_KEY)) || {}; } catch (e) { return {}; } }
+      function saveState(state) { try { sessionStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {} }
+      function persist() { saveState({ q: search.value, type: typeFilter.value, status: statusFilter.value }); }
       function el(tag, cls, text) {
         var e = document.createElement(tag);
         if (cls) e.className = cls;
@@ -590,6 +622,8 @@
           if (f.max) input.maxLength = f.max;
           if (f.placeholder) input.placeholder = f.placeholder;
           input.value = values[f.key] || '';
+          input.addEventListener('input', function () { clearFieldError(input); });
+          input.addEventListener('change', function () { clearFieldError(input); });
           wrap.appendChild(label);
           wrap.appendChild(input);
           fieldsWrap.appendChild(wrap);
@@ -604,6 +638,22 @@
           data[f.key] = document.getElementById('f-' + f.key).value.trim();
         });
         return data;
+      }
+
+      function validateForm(values) {
+        var firstBad = null;
+        allFields(typeOf(current)).forEach(function (f) {
+          var input = document.getElementById('f-' + f.key);
+          clearFieldError(input);
+          var msg = '';
+          if (f.required && !values[f.key]) {
+            msg = f.type === 'datetime' && input.validity && input.validity.badInput ? f.label + '格式不正确' : '请填写' + f.label;
+          } else if (values[f.key] && f.max && values[f.key].length > f.max) {
+            msg = f.label + '不能超过 ' + f.max + ' 个字符';
+          }
+          if (msg) { setFieldError(input, msg); if (!firstBad) firstBad = input; }
+        });
+        return firstBad;
       }
 
       function stopEdit() {
@@ -628,7 +678,19 @@
           reports.filter(function (r) { return r.status === '待审核'; }).length + ' 份';
         list.textContent = '';
         if (!visible.length) {
-          list.appendChild(el('div', 'empty', reports.length ? '暂无符合条件的文书' : '暂无文书'));
+          if (!reports.length) {
+            list.appendChild(el('div', 'empty', '暂无文书，提交后将显示在这里'));
+          } else {
+            var none = el('div', 'empty no-result', '没有符合当前搜索或筛选条件的文书');
+            var reset = el('button', 'link-btn', '清除条件');
+            reset.type = 'button';
+            reset.addEventListener('click', function () {
+              search.value = ''; typeFilter.value = ''; statusFilter.value = '';
+              persist(); renderList(); search.focus();
+            });
+            none.appendChild(reset);
+            list.appendChild(none);
+          }
           return;
         }
         visible.forEach(function (r) {
@@ -676,12 +738,22 @@
             var d = el('button', 'link-btn', '删除');
             d.type = 'button';
             d.addEventListener('click', async function () {
-              if (!window.confirm('确定删除文书 ' + r.reportNo + '？')) return;
-              var res = await fetch('/api/reports/' + encodeURIComponent(r.id), { method: 'DELETE' });
-              if (res.status === 401) return goLogin();
-              if (!res.ok) return showNotice('删除失败', 'error');
-              showNotice('已删除 ' + r.reportNo, 'success');
-              loadData();
+              if (d.disabled) return;
+              if (!window.confirm('确定删除文书 ' + r.reportNo + '（' + t.name + '）？\n删除后无法恢复。')) return;
+              d.disabled = true;
+              clearNotice();
+              try {
+                var res = await fetch('/api/reports/' + encodeURIComponent(r.id), { method: 'DELETE' });
+                if (res.status === 401) return goLogin();
+                var data = await res.json().catch(function () { return null; });
+                if (!res.ok) { d.disabled = false; return showNotice((data && data.error) || '删除失败', 'error'); }
+                if (editing && editing.id === r.id) stopEdit();
+                showNotice('已删除 ' + r.reportNo, 'success');
+                loadData();
+              } catch (e) {
+                d.disabled = false;
+                showNotice('无法连接服务器，删除失败，请稍后重试', 'error');
+              }
             });
             actions.appendChild(d);
           }
@@ -694,22 +766,38 @@
             comment.maxLength = 500;
             comment.placeholder = '审核意见（退回时建议填写）';
             box.appendChild(comment);
+            var reviewBtns = [];
             [['已审核', '通过'], ['退回', '退回']].forEach(function (pair) {
               var b = el('button', pair[0] === '已审核' ? 'primary' : 'link-btn', pair[1]);
               b.type = 'button';
               b.addEventListener('click', async function () {
+                if (b.disabled) return;
+                var tip = pair[0] === '已审核'
+                  ? '确定审核通过文书 ' + r.reportNo + '（' + t.name + '）？\n通过后状态变为「已审核」，作者将不能再修改。'
+                  : '确定退回文书 ' + r.reportNo + '（' + t.name + '）？\n退回后作者可修改并重新提交。' + (comment.value.trim() ? '' : '\n提示：当前未填写审核意见。');
+                if (!window.confirm(tip)) return;
                 clearNotice();
-                var res = await fetch('/api/reports/' + encodeURIComponent(r.id) + '/review', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                  body: JSON.stringify({ status: pair[0], comment: comment.value.trim() }),
-                });
-                if (res.status === 401) return goLogin();
-                var data = await res.json().catch(function () { return null; });
-                if (!res.ok) return showNotice((data && data.error) || '审核失败', 'error');
-                showNotice(r.reportNo + ' 已' + pair[1], 'success');
-                loadData();
+                reviewBtns.forEach(function (x) { x.disabled = true; });
+                var ok = false;
+                try {
+                  var res = await fetch('/api/reports/' + encodeURIComponent(r.id) + '/review', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({ status: pair[0], comment: comment.value.trim() }),
+                  });
+                  if (res.status === 401) return goLogin();
+                  var data = await res.json().catch(function () { return null; });
+                  if (!res.ok) return showNotice((data && data.error) || '审核失败', 'error');
+                  ok = true;
+                  showNotice(r.reportNo + ' 已' + pair[1], 'success');
+                  loadData();
+                } catch (e) {
+                  showNotice('无法连接服务器，审核未完成，请稍后重试', 'error');
+                } finally {
+                  if (!ok) reviewBtns.forEach(function (x) { x.disabled = false; });
+                }
               });
+              reviewBtns.push(b);
               box.appendChild(b);
             });
             item.appendChild(box);
@@ -723,7 +811,10 @@
           var res = await fetch('/api/reports', { headers: { Accept: 'application/json' } });
           if (res.status === 401) return goLogin();
           var data = await res.json().catch(function () { return null; });
-          if (!res.ok || !data) return showNotice((data && data.error) || '加载文书失败', 'error');
+          if (!res.ok || !data) {
+            if (!reports.length) list.textContent = '';
+            return showNotice((data && data.error) || '加载文书失败', 'error');
+          }
           actor = data.actor;
           document.getElementById('top-name').textContent = actor.displayName || actor.username;
           document.getElementById('top-meta').textContent = actor.rank + ' · ' + actor.username;
@@ -736,42 +827,72 @@
             types.forEach(function (t) { typeFilter.appendChild(opt(t.id, t.name)); });
             statusFilter.appendChild(opt('', '全部状态'));
             statuses.forEach(function (s) { statusFilter.appendChild(opt(s, s)); });
+            var saved = loadState();
+            if (saved.q) search.value = saved.q;
+            if (saved.type && typeOf(saved.type)) typeFilter.value = saved.type;
+            if (saved.status && statuses.indexOf(saved.status) !== -1) statusFilter.value = saved.status;
             renderTabs();
             renderForm();
           }
           renderList();
         } catch (e) {
+          if (!reports.length) list.textContent = '';
           showNotice('无法连接服务器，请刷新页面重试', 'error');
         }
       }
 
       form.addEventListener('submit', async function (event) {
         event.preventDefault();
+        if (submitting) return;
         clearNotice();
+        var values = readForm();
+        var firstBad = validateForm(values);
+        if (firstBad) { showNotice('请按字段旁的提示修改后再提交', 'error'); firstBad.focus(); return; }
+        submitting = true;
+        var label = submitBtn.textContent;
         submitBtn.disabled = true;
+        submitBtn.textContent = '提交中…';
+        submitBtn.setAttribute('aria-busy', 'true');
         try {
           var res = await fetch(editing ? '/api/reports/' + encodeURIComponent(editing.id) : '/api/reports', {
             method: editing ? 'PUT' : 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ type: current, data: readForm() }),
+            body: JSON.stringify({ type: current, data: values }),
           });
           if (res.status === 401) return goLogin();
           var data = await res.json().catch(function () { return null; });
-          if (!res.ok) return showNotice((data && data.error) || '提交失败', 'error');
+          if (!res.ok) {
+            var msg = (data && data.error) || '提交失败';
+            allFields(typeOf(current)).some(function (f) {
+              if (msg.indexOf(f.label) === -1) return false;
+              setFieldError(document.getElementById('f-' + f.key), msg);
+              return true;
+            });
+            return showNotice(msg + '，已填内容已保留', 'error');
+          }
+          label = null;
           showNotice((editing ? '已重新提交 ' : '已提交 ') + data.report.reportNo + '，等待审核', 'success');
           stopEdit();
           loadData();
         } catch (e) {
-          showNotice('无法连接服务器，请稍后重试', 'error');
+          showNotice('无法连接服务器，提交失败，已填内容已保留', 'error');
         } finally {
+          submitting = false;
           submitBtn.disabled = false;
+          submitBtn.removeAttribute('aria-busy');
+          if (label) submitBtn.textContent = label;
         }
       });
 
       cancelBtn.addEventListener('click', stopEdit);
-      search.addEventListener('input', renderList);
-      typeFilter.addEventListener('change', renderList);
-      statusFilter.addEventListener('change', renderList);
+      function onFilter() { persist(); renderList(); }
+      search.addEventListener('input', onFilter);
+      search.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') { event.preventDefault(); onFilter(); }
+        else if (event.key === 'Escape') { event.preventDefault(); search.value = ''; onFilter(); }
+      });
+      typeFilter.addEventListener('change', onFilter);
+      statusFilter.addEventListener('change', onFilter);
       document.getElementById('logout-btn').addEventListener('click', async function () {
         try { await fetch('/api/logout', { method: 'POST' }); } catch (e) {}
         goLogin();
